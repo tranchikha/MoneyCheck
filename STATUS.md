@@ -2,8 +2,8 @@
 
 > **Purpose:** Compact, token-efficient checkpoint for resuming work quickly across sessions. Update this file whenever a task starts or finishes.
 
-- **Current Phase:** Phase 3 Complete → Ready for Phase 4 (Switch to Gemini 4 Neon High per Rule 5)
-- **Next Up:** Phase 4 — Cloudflare Free-Tier Sync, Auth (Google/Apple OIDC JWKS) & Account Deletion
+- **Current Phase:** Phases 1, 2, 3 & 5 Complete → Ready for Phases 4, 6 & 7 (Switch to Gemini 4 Neon High per Rule 5)
+- **Next Up:** Phase 4 — Cloudflare Free-Tier Sync, Auth (Google/Apple OIDC JWKS) & Account Deletion (requires Gemini 4 Neon High)
 - **Key Docs:** [implementation_plan.md](./implementation_plan.md) | [LICENSE.md](./LICENSE.md) | [AGENTS.md](./AGENTS.md)
 - **GitHub Remote:** `https://github.com/tranchikha/MoneyCheck.git`
 
@@ -53,9 +53,9 @@
 - [ ] Implement versioned JSON/CSV Export & Import + in-app `DELETE /account`
 
 ### Phase 5 — Savings Goals, Recurring Bills & Debt/Loan Tracking
-- [ ] Build Savings Goals UI & ledger-derived progress (`transactions.goal_id`)
-- [ ] Build Recurring Transactions engine (end-of-month clamping + bill reminders)
-- [ ] Build Debt & Loan ledger (`transactions.debt_id` partial repayments + net totals)
+- [x] Build Savings Goals UI & ledger-derived progress (`transactions.goal_id`)
+- [x] Build Recurring Transactions engine (end-of-month clamping + bill reminders)
+- [x] Build Debt & Loan ledger (`transactions.debt_id` partial repayments + net totals)
 
 ### Phase 6 — Smart Input: Receipt OCR & Bank Auto-Import
 - [ ] Switch to Expo Development Build (`expo prebuild` / EAS Dev Client)
@@ -76,3 +76,4 @@
 - **2026-12-13:** Completed **Phase 1** via 2 parallel agents (`packages/shared`, `apps/mobile/db`, Expo Router shell, onboarding, `<ProGate />`, and SPDX-aware `license:check`). Verified 18/18 Vitest unit tests, zero TS errors across both packages, and 748 production dependency license checks passed.
 - **2026-12-13:** Completed **Phase 2** via 2 parallel agents (calculator parser, ledger math, schema v2 `quick_templates`, wallet/transaction/adjustment repositories, MISA Quick Add modal, live Dashboard, Daily Ledger with 5s UndoToast, and Wallets screen). Verified 29/29 Vitest tests and 0 TS errors across all workspaces.
 - **2026-12-13:** Completed **Phase 3** via 2 parallel agents (budget cycle/pace/payday math, cashflow/category analytics, SQLite budget/analytics repos, 80%/100% budget alerts, Payday Planner, and Analytics screen — all in ≤ 80-line atomic commits). Verified 35/35 Vitest tests, 0 TS errors, and 748 license checks passed.
+- **2026-12-13:** Completed **Phase 5** via 2 parallel agents on Medium effort (ledger-derived Savings Goals, end-of-month-clamped Recurring Bills, Debt/Loan ledger + UI screens — all in ≤ 80-line atomic commits). Verified 45/45 Vitest tests, 0 TS errors, and 748 license checks passed.
