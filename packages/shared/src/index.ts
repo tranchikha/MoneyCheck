@@ -7,3 +7,6 @@ export * from './calculator';
 export * from './ledger';
 export * from './budgets';
 export * from './analytics';
+export * from './goals';
+export * from './recurring';
+export * from './debts';
