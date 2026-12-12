@@ -16,7 +16,7 @@ This file tracks **every external library, SDK, icon pack, font, and borrowed so
 
 ## 2. Tracked Dependencies & Sources
 
-> **Last Audited:** 2026-12-13 (`pnpm run license:check` — **748** production entries checked, **0** blocked).
+> **Last Audited:** 2026-12-13 (`pnpm run license:check` — **750** production entries checked, **0** blocked).
 
 ### Direct Dependencies
 | Package / Source | Workspace | Version | License (SPDX) | Commercial OK? | Attribution / Notes | Status |
@@ -45,6 +45,9 @@ This file tracks **every external library, SDK, icon pack, font, and borrowed so
 | `@babel/core` *(dev)* | `apps/mobile` | `7.29.19` | `MIT` | Yes | JS transpiler (build-time only) | Approved |
 | `@types/react` *(dev)* | `apps/mobile` | `18.3.32` | `MIT` | Yes | React TS definitions (build-time only) | Approved |
 | `tailwindcss` *(dev)* | `apps/mobile` | `3.4.19` | `MIT` | Yes | CSS utility compiler (build-time only) | Approved |
+| `hono` | `apps/api` | `4.13.24` | `MIT` | Yes | Cloudflare Workers lightweight HTTP router | Approved |
+| `@cloudflare/workers-types` *(dev)* | `apps/api` | `4.20260702.1` | `MIT OR Apache-2.0` | Yes | Cloudflare Workers TS definitions (build-time only) | Approved |
+| `wrangler` *(dev)* | `apps/api` | `3.114.17` | `MIT OR Apache-2.0` | Yes | Cloudflare Workers CLI (dev/deploy only) | Approved |
 
 ### Notable Transitive / Review-Flagged Dependencies
 | Package / Source | Workspace | Version | License (SPDX) | Commercial OK? | Attribution / Notes | Status |

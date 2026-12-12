@@ -1,0 +1,22 @@
+{
+  "name": "@moneycheck/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@moneycheck/shared": "workspace:*",
+    "hono": "^4.6.14",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20241218.0",
+    "typescript": "^5.8.3",
+    "vitest": "^3.0.8",
+    "wrangler": "^3.99.0"
+  }
+}
