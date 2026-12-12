@@ -100,6 +100,10 @@ function RootNavigator() {
         options={{ presentation: 'modal', headerShown: false }}
       />
       <Stack.Screen
+        name="wallets"
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
         name="paywall"
         options={{ presentation: 'modal', headerShown: false }}
       />

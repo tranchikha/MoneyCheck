@@ -67,7 +67,8 @@ export default function OnboardingScreen() {
       });
 
       queryClient.setQueryData(['onboardingStatus'], true);
-      await queryClient.invalidateQueries({ queryKey: ['dashboardSummary'] });
+      await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      await queryClient.invalidateQueries({ queryKey: ['wallets'] });
       router.replace('/(tabs)');
     } catch (err) {
       Alert.alert(

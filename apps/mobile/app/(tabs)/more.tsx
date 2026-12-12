@@ -1,6 +1,7 @@
 import React from 'react';
 import { Alert, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { PRO_FEATURES } from '@moneycheck/shared';
 import { ProGate } from '../../components/ProGate';
@@ -33,6 +34,7 @@ function MenuRow({ icon, title, subtitle, onPress }: MenuRowProps) {
 }
 
 export default function MoreScreen() {
+  const router = useRouter();
   const { isPro, state, openPaywall } = useEntitlement();
   const setDevProOverride = useEntitlementStore((s) => s.setDevProOverride);
 
@@ -85,7 +87,7 @@ export default function MoreScreen() {
             icon="wallet-outline"
             title="Wallets & Accounts"
             subtitle="Cash, Bank, E-Wallets & Adjustments"
-            onPress={() => showComingSoon('Wallets & Accounts', 'Phase 2')}
+            onPress={() => router.push('/wallets')}
           />
           <View className="h-px bg-slate-100" />
           <MenuRow
