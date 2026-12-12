@@ -2,7 +2,7 @@ import * as FileSystem from 'expo-file-system';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 export const DB_NAME = 'moneycheck.db';
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 /**
  * Copies the local SQLite database file to `backups/moneycheck-v{version}-{timestamp}.db`
@@ -228,6 +228,21 @@ CREATE TABLE IF NOT EXISTS entitlements (
 );
 `;
 
+const V2_QUICK_TEMPLATES_SQL = `
+CREATE TABLE IF NOT EXISTS quick_templates (
+  id TEXT PRIMARY KEY NOT NULL,
+  label TEXT NOT NULL,
+  type TEXT NOT NULL,
+  amount_minor INTEGER NOT NULL,
+  currency TEXT NOT NULL DEFAULT 'VND',
+  category_id TEXT,
+  wallet_id TEXT NOT NULL,
+  note TEXT,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
+);
+`;
+
 export async function runMigrations(sqlite: SQLiteDatabase): Promise<void> {
   await sqlite.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
 
@@ -245,6 +260,10 @@ export async function runMigrations(sqlite: SQLiteDatabase): Promise<void> {
 
   if (currentVersion < 1) {
     await sqlite.execAsync(V1_BOOTSTRAP_SQL);
+  }
+
+  if (currentVersion < 2) {
+    await sqlite.execAsync(V2_QUICK_TEMPLATES_SQL);
   }
 
   await sqlite.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION};`);

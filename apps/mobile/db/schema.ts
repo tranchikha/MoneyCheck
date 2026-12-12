@@ -154,3 +154,16 @@ export const entitlements = sqliteTable('entitlements', {
   lastVerifiedAt: integer('last_verified_at'),
   updatedAt: integer('updated_at').notNull(),
 });
+
+export const quickTemplates = sqliteTable('quick_templates', {
+  id: text('id').primaryKey(),
+  label: text('label').notNull(),
+  type: text('type').notNull(), // 'expense' | 'income'
+  amountMinor: integer('amount_minor').notNull(),
+  currency: text('currency').notNull().default('VND'),
+  categoryId: text('category_id'),
+  walletId: text('wallet_id').notNull(),
+  note: text('note'),
+  sortOrder: integer('sort_order').notNull().default(0),
+  createdAt: integer('created_at').notNull(),
+});
