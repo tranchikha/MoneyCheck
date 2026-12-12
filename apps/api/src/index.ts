@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { rateLimit, requireAuth, requireProEntitlement } from './middleware';
 import { createAuthRoutes, type OidcVerifier } from './routes/auth';
 import { mediaRoutes } from './routes/media';
+import { configRoutes, ocrRoutes } from './routes/smart';
 import { syncRoutes } from './routes/sync';
 import type { AppBindings } from './types';
 
@@ -31,6 +32,11 @@ export function createApp(options: CreateAppOptions = {}): Hono<AppBindings> {
 
   app.use('/media/*', requireAuth, requireProEntitlement('r2_receipts'));
   app.route('/media', mediaRoutes);
+
+  app.route('/config', configRoutes);
+
+  app.use('/ocr/*', requireAuth, requireProEntitlement('ai_ocr'));
+  app.route('/ocr', ocrRoutes);
 
   return app;
 }
