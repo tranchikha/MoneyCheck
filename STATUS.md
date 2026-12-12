@@ -2,8 +2,8 @@
 
 > **Purpose:** Compact, token-efficient checkpoint for resuming work quickly across sessions. Update this file whenever a task starts or finishes.
 
-- **Current Phase:** Phase 1 Complete → Ready for Phase 2
-- **Next Up:** Phase 2 — Core Money Tracking MVP (MISA-style Quick Add calculator modal, Home dashboard, Daily ledger, Wallets & Transfers)
+- **Current Phase:** Phase 2 Complete → Starting Phase 3
+- **Next Up:** Phase 3 — Spending Plans, Budgets, Payday Allocation & Visual Reports (`react-native-gifted-charts`)
 - **Key Docs:** [implementation_plan.md](./implementation_plan.md) | [LICENSE.md](./LICENSE.md) | [AGENTS.md](./AGENTS.md)
 - **GitHub Remote:** `https://github.com/tranchikha/MoneyCheck.git`
 
@@ -35,10 +35,10 @@
 - [x] Wire `pnpm run license:check` and populate `LICENSE.md` with Phase 1 dependencies
 
 ### Phase 2 — Core Money Tracking (MVP)
-- [ ] Build MISA-style Quick Add modal (calculator keypad, `000` key, haptics, Expense/Income/Transfer)
-- [ ] Build Home Overview Dashboard (net balance, eye toggle, monthly summary, Safe-to-Spend, recent list)
-- [ ] Build Daily Transactions ledger (search, filters, 5s Undo toast, Quick Templates)
-- [ ] Build Wallet management, cross-currency transfers, and `adjustment` reconciliations
+- [x] Build MISA-style Quick Add modal (calculator keypad, `000` key, haptics, Expense/Income/Transfer)
+- [x] Build Home Overview Dashboard (net balance, eye toggle, monthly summary, Safe-to-Spend, recent list)
+- [x] Build Daily Transactions ledger (search, filters, 5s Undo toast, Quick Templates)
+- [x] Build Wallet management, cross-currency transfers, and `adjustment` reconciliations
 
 ### Phase 3 — Spending Plans, Budgets & Visual Reports
 - [ ] Implement Budgets & Payday Allocation Planner (cycle pace indicator, Safe-to-Spend minus upcoming bills)
@@ -74,3 +74,4 @@
 ## Session Log
 - **2026-12-13:** Completed implementation plan & architecture hardening; added `LICENSE.md`, `STATUS.md`, and initialized Git repo.
 - **2026-12-13:** Completed **Phase 1** via 2 parallel agents (`packages/shared`, `apps/mobile/db`, Expo Router shell, onboarding, `<ProGate />`, and SPDX-aware `license:check`). Verified 18/18 Vitest unit tests, zero TS errors across both packages, and 748 production dependency license checks passed.
+- **2026-12-13:** Completed **Phase 2** via 2 parallel agents (calculator parser, ledger math, schema v2 `quick_templates`, wallet/transaction/adjustment repositories, MISA Quick Add modal, live Dashboard, Daily Ledger with 5s UndoToast, and Wallets screen). Verified 29/29 Vitest tests and 0 TS errors across all workspaces.
