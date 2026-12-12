@@ -2,11 +2,13 @@ import '../global.css';
 
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
-import { Stack, useRouter, useSegments } from 'expo-router';
+import { Stack, useRouter, useSegments, type Href } from 'expo-router';
+import * as Linking from 'expo-linking';
 import { StatusBar } from 'expo-status-bar';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { hasCompletedOnboarding, initDatabase } from '../db';
+import { parseQuickAddDeepLink } from '@moneycheck/shared';
+import { createDraftTransaction, hasCompletedOnboarding, initDatabase } from '../db';
 import { useEntitlementStore } from '../services/entitlements';
 import { hydrateAuth } from '../services/auth';
 
@@ -47,6 +49,21 @@ function RootNavigator() {
       mounted = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!dbReady) return;
+    const handleUrl = async (url: string | null) => {
+      if (!url) return;
+      const parsed = parseQuickAddDeepLink(url);
+      if (!parsed) return;
+      await createDraftTransaction(parsed);
+      await queryClient.invalidateQueries({ queryKey: ['drafts'] });
+      router.push('/smart-import' as Href);
+    };
+    void Linking.getInitialURL().then((url) => handleUrl(url));
+    const sub = Linking.addEventListener('url', ({ url }) => void handleUrl(url));
+    return () => sub.remove();
+  }, [dbReady, router]);
 
   const onboardingQuery = useQuery({
     queryKey: ['onboardingStatus'],
@@ -122,6 +139,10 @@ function RootNavigator() {
       />
       <Stack.Screen
         name="sync-settings"
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="smart-import"
         options={{ headerShown: false }}
       />
       <Stack.Screen

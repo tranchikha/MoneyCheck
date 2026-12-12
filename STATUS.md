@@ -2,8 +2,8 @@
 
 > **Purpose:** Compact, token-efficient checkpoint for resuming work quickly across sessions. Update this file whenever a task starts or finishes.
 
-- **Current Phase:** Phases 1, 2, 3, 4 & 5 Complete → Starting Phase 6 (Gemini 4 Neon High)
-- **Next Up:** Phase 6 — Smart Input (Receipt OCR, Android Bank NotificationListener & iOS Shortcuts/Share Sheet)
+- **Current Phase:** Phases 1–6 Complete → Starting Phase 7 (Final Phase — Gemini 4 Neon High)
+- **Next Up:** Phase 7 — Monetization ("Buy Pro" webhook & Paywall), Security (Biometrics/PIN/Privacy Blur), PII-Scrubbed Sentry, `vi`/`en` i18n, In-App Open Source Licenses & EAS Store Prep
 - **Key Docs:** [implementation_plan.md](./implementation_plan.md) | [LICENSE.md](./LICENSE.md) | [AGENTS.md](./AGENTS.md)
 - **GitHub Remote:** `https://github.com/tranchikha/MoneyCheck.git`
 
@@ -58,10 +58,10 @@
 - [x] Build Debt & Loan ledger (`transactions.debt_id` partial repayments + net totals)
 
 ### Phase 6 — Smart Input: Receipt OCR & Bank Auto-Import
-- [ ] Switch to Expo Development Build (`expo prebuild` / EAS Dev Client)
-- [ ] Implement Receipt OCR scanning (on-device ML Kit / Apple Vision + optional Workers AI Pro parser)
-- [ ] Implement Android `NotificationListenerService` plugin + refreshable JSON bank-parser rules (100% on-device)
-- [ ] Implement iOS `moneycheck://` deep-link + Apple Shortcuts template & Share Sheet draft import
+- [x] Add Android Expo Development Build Config Plugin (`withBankNotificationListener.js` + `MoneyCheckNotificationListener.kt`)
+- [x] Implement Receipt OCR parsing (free on-device `parseReceiptOcrText` + Pro Cloudflare `POST /ocr/parse`)
+- [x] Implement Android `NotificationListenerService` + refreshable JSON bank-parser rules (`GET /config/bank-parsers.json`, 100% on-device) + Draft Inbox
+- [x] Implement iOS `moneycheck://quick-add` deep-link + Apple Shortcuts template & listener
 
 ### Phase 7 — Monetization ("Buy Pro"), Security, Compliance & Release
 - [ ] Build Buy Pro Paywall (*Monthly* / *Yearly* / *Lifetime*) + Restore Purchases + RevenueCat webhook + graceful downgrade
@@ -78,3 +78,4 @@
 - **2026-12-13:** Completed **Phase 3** via 2 parallel agents (budget cycle/pace/payday math, cashflow/category analytics, SQLite budget/analytics repos, 80%/100% budget alerts, Payday Planner, and Analytics screen — all in ≤ 80-line atomic commits). Verified 35/35 Vitest tests, 0 TS errors, and 748 license checks passed.
 - **2026-12-13:** Completed **Phase 5** via 2 parallel agents on Medium effort (ledger-derived Savings Goals, end-of-month-clamped Recurring Bills, Debt/Loan ledger + UI screens — all in ≤ 80-line atomic commits). Verified 45/45 Vitest tests, 0 TS errors, and 748 license checks passed.
 - **2026-12-13:** Completed **Phase 4** via 2 parallel High-effort agents (Cloudflare Worker Hono + D1/R2 API, OIDC JWKS Google/Apple auth, 15m JWT + rotating refresh tokens, tenant-scoped topological `/sync/push`, composite-cursor `/sync/pull`, async Media Sync Queue, JSON/CSV backup, and `DELETE /account` — all in ≤ 80-line atomic commits). Verified 55/55 Vitest tests, 0 TS errors across all 3 packages, and 750 license checks passed.
+- **2026-12-13:** Completed **Phase 6** via 2 parallel High-effort agents (data-driven VCB/TCB/MBBank/ACB/MoMo/ZaloPay parsers, on-device Receipt OCR parser, `moneycheck://quick-add` deep-link, Cloudflare `/config/bank-parsers.json` & Pro `/ocr/parse`, Android `NotificationListenerService` Expo plugin + Kotlin service, Draft Inbox, and Smart Import Hub — all in ≤ 80-line atomic commits). Verified 70/70 Vitest tests, 0 TS errors across all 3 packages, and 750 license checks passed.

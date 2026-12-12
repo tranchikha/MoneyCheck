@@ -1,7 +1,7 @@
 import React from 'react';
 import { Alert, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { PRO_FEATURES } from '@moneycheck/shared';
 import { ProGate } from '../../components/ProGate';
@@ -116,6 +116,13 @@ export default function MoreScreen() {
             title="Debt & Loan Ledger"
             subtitle="Track receivables, payables & repayments"
             onPress={() => router.push('/debts')}
+          />
+          <View className="h-px bg-slate-100" />
+          <MenuRow
+            icon="scan-outline"
+            title="Smart Import & OCR"
+            subtitle="Draft inbox, receipt OCR, bank & iOS Shortcuts"
+            onPress={() => router.push('/smart-import' as Href)}
           />
           <View className="h-px bg-slate-100" />
           <MenuRow
