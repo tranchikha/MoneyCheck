@@ -24,6 +24,7 @@ This file tracks **every external library, SDK, icon pack, font, and borrowed so
 | `zod` | `packages/shared` | `3.25.76` | `MIT` | Yes | Runtime schema validation | Approved |
 | `vitest` *(dev)* | `packages/shared` | `3.2.7` | `MIT` | Yes | Unit test runner (not shipped in app binary) | Approved |
 | `typescript` *(dev)* | root / all | `5.9.3` | `Apache-2.0` | Yes | TypeScript compiler (build-time only) | Approved |
+| `@expo/metro-runtime` | `apps/mobile` | `4.0.1` | `MIT` | Yes | Expo Router Metro runtime | Approved |
 | `@expo/vector-icons` | `apps/mobile` | `14.1.0` | `MIT` | Yes | Bundled icon sets (verify specific icon pack notices before release) | Approved |
 | `@tanstack/react-query` | `apps/mobile` | `5.108.7` | `MIT` | Yes | Async state & query cache | Approved |
 | `drizzle-orm` | `apps/mobile` | `0.38.4` | `Apache-2.0` | Yes | Type-safe SQLite ORM | Approved |
@@ -33,11 +34,11 @@ This file tracks **every external library, SDK, icon pack, font, and borrowed so
 | `expo-linking` | `apps/mobile` | `7.0.5` | `MIT` | Yes | Deep links (`moneycheck://`) | Approved |
 | `expo-router` | `apps/mobile` | `4.0.22` | `MIT` | Yes | File-based navigation | Approved |
 | `expo-secure-store` | `apps/mobile` | `14.0.1` | `MIT` | Yes | OS Keychain/Keystore secure storage | Approved |
-| `expo-sqlite` | `apps/mobile` | `15.0.6` | `MIT` | Yes | Local offline SQLite engine | Approved |
+| `expo-sqlite` | `apps/mobile` | `15.1.4` | `MIT` | Yes | Local offline SQLite engine | Approved |
 | `expo-status-bar` | `apps/mobile` | `2.0.1` | `MIT` | Yes | Status bar styling | Approved |
 | `nativewind` | `apps/mobile` | `4.2.7` | `MIT` | Yes | Tailwind CSS styling for React Native | Approved |
 | `react` | `apps/mobile` | `18.3.1` | `MIT` | Yes | React UI library | Approved |
-| `react-native` | `apps/mobile` | `0.76.5` | `MIT` | Yes | React Native framework | Approved |
+| `react-native` | `apps/mobile` | `0.76.9` | `MIT` | Yes | React Native framework | Approved |
 | `react-native-safe-area-context` | `apps/mobile` | `4.12.0` | `MIT` | Yes | Safe area inset handling | Approved |
 | `react-native-screens` | `apps/mobile` | `4.4.0` | `MIT` | Yes | Native navigation screen containers | Approved |
 | `zustand` | `apps/mobile` | `5.1.0` | `MIT` | Yes | Lightweight state management | Approved |
