@@ -1,0 +1,70 @@
+import {
+  DEFAULT_BANK_PARSER_RULES, parseBankNotification, parseReceiptOcrText,
+  type BankNotificationInput, type BankParserRule, type CurrencyCode,
+  type ParsedBankDraft, type ParsedReceiptDraft,
+} from '@moneycheck/shared';
+import { createDraftTransaction } from '../db/drafts';
+import { API_BASE_URL, refreshAccessToken, useAuthStore } from './auth';
+
+let cachedRules: readonly BankParserRule[] = DEFAULT_BANK_PARSER_RULES;
+
+export function getCachedBankParserRules(): readonly BankParserRule[] {
+  return cachedRules;
+}
+
+export async function refreshBankParserRules(): Promise<{
+  rules: readonly BankParserRule[]; fromRemote: boolean;
+}> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/config/bank-parsers.json`);
+    if (!res.ok) return { rules: cachedRules, fromRemote: false };
+    const data = (await res.json()) as { rules?: BankParserRule[] } | BankParserRule[];
+    const list = Array.isArray(data) ? data : data?.rules;
+    if (Array.isArray(list) && list.length > 0 && list.every((r) => r?.id && Array.isArray(r.packageNames))) {
+      cachedRules = list;
+      return { rules: cachedRules, fromRemote: true };
+    }
+  } catch { /* offline fallback */ }
+  return { rules: cachedRules, fromRemote: false };
+}
+
+/** Parses banking notifications 100% on-device; raw text never leaves the device. */
+export async function ingestBankNotificationLocally(
+  input: BankNotificationInput,
+  walletId?: string,
+): Promise<{ draftId: string; parsed: ParsedBankDraft } | null> {
+  const parsed = parseBankNotification(input, cachedRules);
+  if (!parsed) return null;
+  const draftId = await createDraftTransaction({
+    type: parsed.type, amountMinor: parsed.amountMinor, currency: parsed.currency,
+    categoryId: parsed.categoryId, walletId, occurredDate: parsed.occurredDate,
+    note: `[${parsed.bankName}] ${parsed.note}`,
+  });
+  return { draftId, parsed };
+}
+
+export async function parseReceiptLocallyOrPro(
+  rawText: string,
+  useProAi: boolean,
+  currency: CurrencyCode = 'VND',
+): Promise<{ draft: ParsedReceiptDraft; source: 'local' | 'pro_ai' }> {
+  const localDraft = parseReceiptOcrText(rawText, currency);
+  if (!useProAi) return { draft: localDraft, source: 'local' };
+
+  const token = useAuthStore.getState().accessToken ?? (await refreshAccessToken());
+  if (!token) return { draft: localDraft, source: 'local' };
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/ocr/parse`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ rawText, currency }),
+    });
+    if (!res.ok) return { draft: localDraft, source: 'local' };
+    const data = (await res.json()) as Partial<ParsedReceiptDraft>;
+    if (typeof data.amountMinor === 'number' && data.amountMinor > 0 && data.occurredDate) {
+      return { draft: data as ParsedReceiptDraft, source: 'pro_ai' };
+    }
+  } catch { /* offline fallback to on-device parser */ }
+  return { draft: localDraft, source: 'local' };
+}
