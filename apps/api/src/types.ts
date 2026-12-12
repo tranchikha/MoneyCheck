@@ -5,6 +5,7 @@ export interface Env {
   JWT_ISSUER?: string;
   GOOGLE_CLIENT_ID?: string;
   APPLE_BUNDLE_ID?: string;
+  REVENUECAT_WEBHOOK_SECRET?: string;
 }
 
 export interface AppVariables {

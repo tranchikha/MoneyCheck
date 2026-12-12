@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { rateLimit, requireAuth, requireProEntitlement } from './middleware';
 import { createAuthRoutes, type OidcVerifier } from './routes/auth';
+import { billingRoutes } from './routes/billing';
 import { mediaRoutes } from './routes/media';
 import { configRoutes, ocrRoutes } from './routes/smart';
 import { syncRoutes } from './routes/sync';
@@ -26,6 +27,7 @@ export function createApp(options: CreateAppOptions = {}): Hono<AppBindings> {
   app.get('/health', (c) => c.json({ status: 'ok', service: 'moneycheck-api' }));
 
   app.route('/auth', createAuthRoutes(options.oidcVerifier));
+  app.route('/billing', billingRoutes);
 
   app.use('/sync/*', requireAuth, requireProEntitlement('cloud_sync'));
   app.route('/sync', syncRoutes);
