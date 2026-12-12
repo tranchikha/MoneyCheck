@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Expo & React Native
+.expo/
+dist/
+web-build/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.orig.*
+ios/
+android/
+
+# Cloudflare Wrangler
+.wrangler/
+.dev.vars
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Builds, Logs & OS
+*.tsbuildinfo
+*.log
+.DS_Store
+Thumbs.db

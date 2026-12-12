@@ -1,0 +1,73 @@
+# MoneyCheck — Project Status Tracker
+
+> **Purpose:** Compact, token-efficient checkpoint for resuming work quickly across sessions. Update this file whenever a task starts or finishes.
+
+- **Current Phase:** Pre-Phase 1 (Planning & Repo Bootstrap Complete)
+- **Next Up:** Phase 1 — Initialize pnpm monorepo, Expo Router app, `expo-sqlite` + Drizzle schema, and Pro/License scaffolding
+- **Key Docs:** [implementation_plan.md](./implementation_plan.md) | [LICENSE.md](./LICENSE.md)
+
+## Locked Decisions
+- **Platforms:** Android & iOS (React Native / Expo + TypeScript)
+- **Storage & Sync:** Local-first SQLite (`expo-sqlite` + Drizzle) + Cloudflare Free Tier (Workers + Hono + D1 + optional R2)
+- **Money & Dates:** 64-bit integer minor units (`amount_minor`); local civil dates (`YYYY-MM-DD`); derived ledger balances (no mutable running totals)
+- **Auth:** Sign in with Google & Apple (OIDC JWKS in Worker) + Guest local-only mode
+- **Monetization:** "Buy Pro" reserved via `useEntitlement()` / `<ProGate />` + RevenueCat + Worker webhook
+- **Compliance:** Track every JS/native/asset dependency in `LICENSE.md`; block `GPL`/`AGPL`/`SSPL`/`BUSL`/`CC-BY-NC`/`UNLICENSED`
+
+---
+
+## Work Items
+
+### Bootstrap
+- [x] Define architecture & phased roadmap (`implementation_plan.md`)
+- [x] Create commercial license ledger (`LICENSE.md`)
+- [x] Initialize Git repository & status tracker (`STATUS.md`)
+
+### Phase 1 — Foundation & Monorepo Setup
+- [ ] Configure pnpm workspace (`apps/mobile`, `apps/api`, `packages/shared`), `.npmrc` (`node-linker=hoisted`), and Metro `watchFolders`
+- [ ] Scaffold Expo TypeScript app with Expo Router tabs (*Overview*, *Transactions*, *Add (+)*, *Plan*, *More*)
+- [ ] Set up `expo-sqlite` + Drizzle ORM schema, indexes, and pre-migration snapshot helper
+- [ ] Seed deterministic Vietnamese/English default categories, initial wallets, and first-launch onboarding
+- [ ] Build `packages/shared` integer minor-unit currency formatters, civil-date helpers, and Zod schemas
+- [ ] Reserve `useEntitlement()` / `<ProGate />` (with offline Pro grace cache)
+- [ ] Wire `pnpm run license:check` and populate `LICENSE.md` with Phase 1 dependencies
+
+### Phase 2 — Core Money Tracking (MVP)
+- [ ] Build MISA-style Quick Add modal (calculator keypad, `000` key, haptics, Expense/Income/Transfer)
+- [ ] Build Home Overview Dashboard (net balance, eye toggle, monthly summary, Safe-to-Spend, recent list)
+- [ ] Build Daily Transactions ledger (search, filters, 5s Undo toast, Quick Templates)
+- [ ] Build Wallet management, cross-currency transfers, and `adjustment` reconciliations
+
+### Phase 3 — Spending Plans, Budgets & Visual Reports
+- [ ] Implement Budgets & Payday Allocation Planner (cycle pace indicator, Safe-to-Spend minus upcoming bills)
+- [ ] Implement local 80% / 100% budget alerts (`expo-notifications`)
+- [ ] Build Analytics screens (`react-native-gifted-charts`: monthly bar, category/event donut, cashflow trend)
+
+### Phase 4 — Cloudflare Free-Tier Sync, Auth & Account Deletion
+- [ ] Scaffold Cloudflare Worker (Hono) + D1 Drizzle migrations + Rate Limiting
+- [ ] Implement Sign in with Google & Apple (OIDC JWKS) + 15m JWT / rotating refresh tokens (`expo-secure-store`) + Guest upgrade
+- [ ] Build idempotent, topological `POST /sync/push` (100-row batches, tenant-scoped) & composite-cursor `GET /sync/pull`
+- [ ] Build async Receipt Media Sync Queue (compressed WebP/JPEG -> R2) & server-side Pro middleware
+- [ ] Implement versioned JSON/CSV Export & Import + in-app `DELETE /account`
+
+### Phase 5 — Savings Goals, Recurring Bills & Debt/Loan Tracking
+- [ ] Build Savings Goals UI & ledger-derived progress (`transactions.goal_id`)
+- [ ] Build Recurring Transactions engine (end-of-month clamping + bill reminders)
+- [ ] Build Debt & Loan ledger (`transactions.debt_id` partial repayments + net totals)
+
+### Phase 6 — Smart Input: Receipt OCR & Bank Auto-Import
+- [ ] Switch to Expo Development Build (`expo prebuild` / EAS Dev Client)
+- [ ] Implement Receipt OCR scanning (on-device ML Kit / Apple Vision + optional Workers AI Pro parser)
+- [ ] Implement Android `NotificationListenerService` plugin + refreshable JSON bank-parser rules (100% on-device)
+- [ ] Implement iOS `moneycheck://` deep-link + Apple Shortcuts template & Share Sheet draft import
+
+### Phase 7 — Monetization ("Buy Pro"), Security, Compliance & Release
+- [ ] Build Buy Pro Paywall (*Monthly* / *Yearly* / *Lifetime*) + Restore Purchases + RevenueCat webhook + graceful downgrade
+- [ ] Complete full JS/native/asset license audit, update `LICENSE.md`, and add in-app *Open Source Licenses* screen
+- [ ] Add biometric/PIN lock + app-switcher blur (`FLAG_SECURE`), Sentry (PII-scrubbed), and full `vi`/`en` i18n
+- [ ] Complete App Store & Google Play compliance (Privacy Policy, Data Safety, prominent disclosures) & EAS Build profiles
+
+---
+
+## Session Log
+- **2026-12-13:** Completed implementation plan & architecture hardening; added `LICENSE.md`, `STATUS.md`, and initialized Git repo.
