@@ -318,6 +318,9 @@ export * from './schema';
 export * from './repositories';
 export * from './budgets';
 export * from './analytics';
+export * from './goals';
+export * from './recurring';
+export * from './debts';
 export { DB_NAME, SCHEMA_VERSION, createPreMigrationSnapshot } from './migrations';
 export {
   DEFAULT_SETTINGS_ID,
