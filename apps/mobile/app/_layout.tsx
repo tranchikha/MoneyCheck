@@ -108,6 +108,18 @@ function RootNavigator() {
         options={{ headerShown: false }}
       />
       <Stack.Screen
+        name="goals"
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="recurring"
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="debts"
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
         name="paywall"
         options={{ presentation: 'modal', headerShown: false }}
       />

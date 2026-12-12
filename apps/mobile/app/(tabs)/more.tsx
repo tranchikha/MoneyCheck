@@ -98,10 +98,24 @@ export default function MoreScreen() {
           />
           <View className="h-px bg-slate-100" />
           <MenuRow
+            icon="flag-outline"
+            title="Savings Goals"
+            subtitle="Track targets, projections & deposits"
+            onPress={() => router.push('/goals')}
+          />
+          <View className="h-px bg-slate-100" />
+          <MenuRow
+            icon="repeat-outline"
+            title="Recurring Bills & Salary"
+            subtitle="Scheduled entries & one-tap posting"
+            onPress={() => router.push('/recurring')}
+          />
+          <View className="h-px bg-slate-100" />
+          <MenuRow
             icon="people-outline"
-            title="Debts, Loans & Recurring"
-            subtitle="Track repayments and scheduled bills"
-            onPress={() => showComingSoon('Debts & Recurring', 'Phase 5')}
+            title="Debt & Loan Ledger"
+            subtitle="Track receivables, payables & repayments"
+            onPress={() => router.push('/debts')}
           />
         </View>
 
