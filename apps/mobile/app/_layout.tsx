@@ -104,6 +104,10 @@ function RootNavigator() {
         options={{ headerShown: false }}
       />
       <Stack.Screen
+        name="analytics"
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
         name="paywall"
         options={{ presentation: 'modal', headerShown: false }}
       />
