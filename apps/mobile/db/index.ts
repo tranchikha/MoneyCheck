@@ -316,6 +316,8 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
 
 export * from './schema';
 export * from './repositories';
+export * from './budgets';
+export * from './analytics';
 export { DB_NAME, SCHEMA_VERSION, createPreMigrationSnapshot } from './migrations';
 export {
   DEFAULT_SETTINGS_ID,
