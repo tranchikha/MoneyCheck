@@ -19,3 +19,8 @@ description: Standing repository rules for MoneyCheck (git push after verified t
 4. **Buy Pro Reservation**
    - Route Pro-tier capabilities through `useEntitlement()` / `<ProGate />` (with server-side enforcement on Cloudflare Workers).
    - Never lock or delete local user data when a Pro subscription expires.
+
+5. **Model Effort Policy by Phase**
+   - **Phases 1, 2, 3, 5:** Use **Gemini 4 Neon (Medium)**.
+   - **Phases 4, 6, 7:** Use **Gemini 4 Neon (High)**.
+   - Because the agent cannot change the UI Model Selection setting automatically, remind the user to switch effort before starting a phase that requires a different effort level.
