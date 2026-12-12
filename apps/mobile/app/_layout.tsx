@@ -1,0 +1,119 @@
+import '../global.css';
+
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Text, View } from 'react-native';
+import { Stack, useRouter, useSegments } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { hasCompletedOnboarding, initDatabase } from '../db';
+import { useEntitlementStore } from '../services/entitlements';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,
+      staleTime: 1000 * 30,
+    },
+  },
+});
+
+function RootNavigator() {
+  const router = useRouter();
+  const segments = useSegments();
+  const [dbReady, setDbReady] = useState(false);
+  const [initError, setInitError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    async function bootstrap() {
+      try {
+        await initDatabase();
+        await useEntitlementStore.getState().hydrate();
+        if (mounted) {
+          setDbReady(true);
+        }
+      } catch (err) {
+        if (mounted) {
+          setInitError(
+            err instanceof Error ? err.message : 'Failed to initialize local database.',
+          );
+        }
+      }
+    }
+    void bootstrap();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const onboardingQuery = useQuery({
+    queryKey: ['onboardingStatus'],
+    queryFn: hasCompletedOnboarding,
+    enabled: dbReady,
+  });
+
+  useEffect(() => {
+    if (!dbReady || onboardingQuery.isLoading || onboardingQuery.data === undefined) {
+      return;
+    }
+
+    const inOnboarding = segments[0] === 'onboarding';
+    const completed = onboardingQuery.data;
+
+    if (!completed && !inOnboarding) {
+      router.replace('/onboarding');
+    } else if (completed && inOnboarding) {
+      router.replace('/(tabs)');
+    }
+  }, [dbReady, onboardingQuery.isLoading, onboardingQuery.data, segments, router]);
+
+  if (initError) {
+    return (
+      <View className="flex-1 items-center justify-center bg-slate-50 px-6">
+        <Text className="text-lg font-semibold text-red-600">Startup Error</Text>
+        <Text className="mt-2 text-center text-sm text-slate-600">{initError}</Text>
+      </View>
+    );
+  }
+
+  if (!dbReady || onboardingQuery.isLoading) {
+    return (
+      <View className="flex-1 items-center justify-center bg-slate-50">
+        <ActivityIndicator size="large" color="#0F766E" />
+        <Text className="mt-3 text-sm font-medium text-slate-500">
+          Loading MoneyCheck...
+        </Text>
+      </View>
+    );
+  }
+
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen
+        name="onboarding"
+        options={{ headerShown: false, gestureEnabled: false }}
+      />
+      <Stack.Screen
+        name="add-transaction"
+        options={{ presentation: 'modal', headerShown: false }}
+      />
+      <Stack.Screen
+        name="paywall"
+        options={{ presentation: 'modal', headerShown: false }}
+      />
+    </Stack>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <SafeAreaProvider>
+      <QueryClientProvider client={queryClient}>
+        <StatusBar style="dark" />
+        <RootNavigator />
+      </QueryClientProvider>
+    </SafeAreaProvider>
+  );
+}

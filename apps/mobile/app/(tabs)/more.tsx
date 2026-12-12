@@ -1,0 +1,169 @@
+import React from 'react';
+import { Alert, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { PRO_FEATURES } from '@moneycheck/shared';
+import { ProGate } from '../../components/ProGate';
+import { useEntitlement } from '../../hooks/useEntitlement';
+import { useEntitlementStore } from '../../services/entitlements';
+
+interface MenuRowProps {
+  icon: keyof typeof Ionicons.glyphMap;
+  title: string;
+  subtitle: string;
+  onPress: () => void;
+}
+
+function MenuRow({ icon, title, subtitle, onPress }: MenuRowProps) {
+  return (
+    <Pressable
+      onPress={onPress}
+      className="flex-row items-center gap-3 px-4 py-3.5 active:bg-slate-50"
+    >
+      <View className="h-9 w-9 items-center justify-center rounded-xl bg-slate-100">
+        <Ionicons name={icon} size={18} color="#334155" />
+      </View>
+      <View className="flex-1">
+        <Text className="text-sm font-semibold text-slate-900">{title}</Text>
+        <Text className="text-xs text-slate-500">{subtitle}</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
+    </Pressable>
+  );
+}
+
+export default function MoreScreen() {
+  const { isPro, state, openPaywall } = useEntitlement();
+  const setDevProOverride = useEntitlementStore((s) => s.setDevProOverride);
+
+  const showComingSoon = (featureName: string, phase: string) => {
+    Alert.alert(featureName, `Scheduled for ${phase}.`);
+  };
+
+  return (
+    <SafeAreaView className="flex-1 bg-slate-50" edges={['top']}>
+      <View className="border-b border-slate-200 bg-white px-4 py-3.5">
+        <Text className="text-xl font-bold text-slate-900">More</Text>
+        <Text className="mt-0.5 text-xs text-slate-500">
+          Wallets, Cloud Sync, MoneyCheck Pro & Licenses
+        </Text>
+      </View>
+
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 36 }}>
+        {/* Buy Pro Banner */}
+        <Pressable
+          onPress={() => openPaywall()}
+          className={`rounded-2xl p-4 ${
+            isPro ? 'bg-brand-700' : 'bg-amber-600'
+          }`}
+        >
+          <View className="flex-row items-center justify-between">
+            <View className="flex-1 pr-3">
+              <View className="flex-row items-center gap-1.5">
+                <Ionicons
+                  name={isPro ? 'shield-checkmark' : 'diamond'}
+                  size={18}
+                  color="#FFFFFF"
+                />
+                <Text className="text-base font-bold text-white">
+                  {isPro ? 'MoneyCheck Pro Active' : 'Upgrade to MoneyCheck Pro'}
+                </Text>
+              </View>
+              <Text className="mt-1 text-xs text-white/90">
+                {isPro
+                  ? `Plan: ${state.planType ?? 'Pro'} • Offline grace protection enabled.`
+                  : 'Cloud sync across devices, R2 receipt backup, AI OCR & bulk export.'}
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color="#FFFFFF" />
+          </View>
+        </Pressable>
+
+        {/* Wallets & Core Tools */}
+        <View className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          <MenuRow
+            icon="wallet-outline"
+            title="Wallets & Accounts"
+            subtitle="Cash, Bank, E-Wallets & Adjustments"
+            onPress={() => showComingSoon('Wallets & Accounts', 'Phase 2')}
+          />
+          <View className="h-px bg-slate-100" />
+          <MenuRow
+            icon="pricetags-outline"
+            title="Categories & Events"
+            subtitle="Vietnamese & English 2-level categories"
+            onPress={() => showComingSoon('Categories & Events', 'Phase 2')}
+          />
+          <View className="h-px bg-slate-100" />
+          <MenuRow
+            icon="people-outline"
+            title="Debts, Loans & Recurring"
+            subtitle="Track repayments and scheduled bills"
+            onPress={() => showComingSoon('Debts & Recurring', 'Phase 5')}
+          />
+        </View>
+
+        {/* Cloud Sync (Pro Gated) */}
+        <View className="mt-4">
+          <ProGate
+            feature="cloud_sync"
+            title={PRO_FEATURES.cloud_sync.label}
+            description={PRO_FEATURES.cloud_sync.description}
+          >
+            <View className="rounded-2xl border border-brand-200 bg-brand-50 p-4">
+              <View className="flex-row items-center gap-2">
+                <Ionicons name="cloud-done-outline" size={20} color="#0F766E" />
+                <Text className="text-sm font-semibold text-brand-900">
+                  Cloud Sync Ready (Phase 4)
+                </Text>
+              </View>
+              <Text className="mt-1 text-xs text-brand-800">
+                Pro entitlement verified. Cloudflare D1 sync will connect here in Phase 4.
+              </Text>
+            </View>
+          </ProGate>
+        </View>
+
+        {/* Legal & Attribution */}
+        <View className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          <MenuRow
+            icon="document-text-outline"
+            title="Open Source Licenses"
+            subtitle="Commercial-safe MIT / Apache-2.0 / BSD notices"
+            onPress={() =>
+              Alert.alert(
+                'Open Source Licenses',
+                'Full in-app license attribution viewer will be populated from LICENSE.md in Phase 7.',
+              )
+            }
+          />
+        </View>
+
+        {/* Dev-only Pro Entitlement Toggle */}
+        {__DEV__ ? (
+          <View className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-slate-100 p-4">
+            <View className="flex-row items-center justify-between">
+              <View className="flex-1 pr-3">
+                <Text className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                  Developer Mode
+                </Text>
+                <Text className="mt-0.5 text-sm font-semibold text-slate-900">
+                  Simulate MoneyCheck Pro
+                </Text>
+                <Text className="text-xs text-slate-500">
+                  Persists in SecureStore to test Free vs Pro gates offline.
+                </Text>
+              </View>
+              <Switch
+                value={isPro}
+                onValueChange={(next) => void setDevProOverride(next)}
+                trackColor={{ false: '#CBD5E1', true: '#14B8A6' }}
+                thumbColor="#FFFFFF"
+              />
+            </View>
+          </View>
+        ) : null}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}

@@ -2,8 +2,8 @@
 
 > **Purpose:** Compact, token-efficient checkpoint for resuming work quickly across sessions. Update this file whenever a task starts or finishes.
 
-- **Current Phase:** Pre-Phase 1 (Planning & Repo Bootstrap Complete)
-- **Next Up:** Phase 1 — Initialize pnpm monorepo, Expo Router app, `expo-sqlite` + Drizzle schema, and Pro/License scaffolding
+- **Current Phase:** Phase 1 Complete → Ready for Phase 2
+- **Next Up:** Phase 2 — Core Money Tracking MVP (MISA-style Quick Add calculator modal, Home dashboard, Daily ledger, Wallets & Transfers)
 - **Key Docs:** [implementation_plan.md](./implementation_plan.md) | [LICENSE.md](./LICENSE.md) | [AGENTS.md](./AGENTS.md)
 - **GitHub Remote:** `https://github.com/tranchikha/MoneyCheck.git`
 
@@ -26,13 +26,13 @@
 - [x] Add standing workspace rules (`AGENTS.md`) & configure GitHub `origin` remote
 
 ### Phase 1 — Foundation & Monorepo Setup
-- [ ] Configure pnpm workspace (`apps/mobile`, `apps/api`, `packages/shared`), `.npmrc` (`node-linker=hoisted`), and Metro `watchFolders`
-- [ ] Scaffold Expo TypeScript app with Expo Router tabs (*Overview*, *Transactions*, *Add (+)*, *Plan*, *More*)
-- [ ] Set up `expo-sqlite` + Drizzle ORM schema, indexes, and pre-migration snapshot helper
-- [ ] Seed deterministic Vietnamese/English default categories, initial wallets, and first-launch onboarding
-- [ ] Build `packages/shared` integer minor-unit currency formatters, civil-date helpers, and Zod schemas
-- [ ] Reserve `useEntitlement()` / `<ProGate />` (with offline Pro grace cache)
-- [ ] Wire `pnpm run license:check` and populate `LICENSE.md` with Phase 1 dependencies
+- [x] Configure pnpm workspace (`apps/mobile`, `apps/api`, `packages/shared`), `.npmrc` (`node-linker=hoisted`), and Metro `watchFolders`
+- [x] Scaffold Expo TypeScript app with Expo Router tabs (*Overview*, *Transactions*, *Add (+)*, *Plan*, *More*)
+- [x] Set up `expo-sqlite` + Drizzle ORM schema, indexes, and pre-migration snapshot helper
+- [x] Seed deterministic Vietnamese/English default categories, initial wallets, and first-launch onboarding
+- [x] Build `packages/shared` integer minor-unit currency formatters, civil-date helpers, and Zod schemas
+- [x] Reserve `useEntitlement()` / `<ProGate />` (with offline Pro grace cache)
+- [x] Wire `pnpm run license:check` and populate `LICENSE.md` with Phase 1 dependencies
 
 ### Phase 2 — Core Money Tracking (MVP)
 - [ ] Build MISA-style Quick Add modal (calculator keypad, `000` key, haptics, Expense/Income/Transfer)
@@ -73,3 +73,4 @@
 
 ## Session Log
 - **2026-12-13:** Completed implementation plan & architecture hardening; added `LICENSE.md`, `STATUS.md`, and initialized Git repo.
+- **2026-12-13:** Completed **Phase 1** via 2 parallel agents (`packages/shared`, `apps/mobile/db`, Expo Router shell, onboarding, `<ProGate />`, and SPDX-aware `license:check`). Verified 18/18 Vitest unit tests, zero TS errors across both packages, and 748 production dependency license checks passed.

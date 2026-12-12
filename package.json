@@ -1,0 +1,14 @@
+{
+  "name": "moneycheck",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "test": "pnpm -r --if-present test",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "license:check": "node scripts/license-check.mjs",
+    "mobile": "pnpm --filter @moneycheck/mobile start"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3"
+  }
+}

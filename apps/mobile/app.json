@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "MoneyCheck",
+    "slug": "moneycheck",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "moneycheck",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.moneycheck.app"
+    },
+    "android": {
+      "package": "com.moneycheck.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0F766E"
+      }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-secure-store"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
