@@ -1,34 +1,25 @@
-import { DEFAULT_CATEGORIES, type CurrencyCode } from '@moneycheck/shared';
-import { and, eq, isNull } from 'drizzle-orm';
-import { drizzle } from 'drizzle-orm/expo-sqlite';
-import { openDatabaseSync } from 'expo-sqlite';
-import { DB_NAME, runMigrations } from './migrations';
+import {
+  DEFAULT_CATEGORIES,
+  computeSafeToSpendTodayMinor,
+  daysInMonth,
+  formatCivilDateParts,
+  parseCivilDate,
+  toCivilDate,
+  type CurrencyCode,
+} from '@moneycheck/shared';
+import { and, eq, gte, isNull, lte } from 'drizzle-orm';
+import {
+  DEFAULT_BANK_WALLET_ID,
+  DEFAULT_CASH_WALLET_ID,
+  db,
+  initDatabase,
+  sqlite,
+} from './client';
+import { listTransactions, type DashboardSummary } from './repositories';
 import * as schema from './schema';
-import { DEFAULT_SETTINGS_ID, LOCAL_USER_ID, seedDefaults } from './seed';
+import { DEFAULT_SETTINGS_ID, LOCAL_USER_ID, seedDefaultQuickTemplates } from './seed';
 
-export const sqlite = openDatabaseSync(DB_NAME);
-export const db = drizzle(sqlite, { schema });
-
-export const DEFAULT_CASH_WALLET_ID = 'wallet_default_cash';
-export const DEFAULT_BANK_WALLET_ID = 'wallet_default_bank';
-
-let initPromise: Promise<void> | null = null;
-
-/**
- * Bootstraps local SQLite schema, indexes, pre-migration backups, and idempotent seed rows.
- */
-export async function initDatabase(): Promise<void> {
-  if (!initPromise) {
-    initPromise = (async () => {
-      await runMigrations(sqlite);
-      await seedDefaults(db);
-    })().catch((err) => {
-      initPromise = null;
-      throw err;
-    });
-  }
-  return initPromise;
-}
+export { DEFAULT_BANK_WALLET_ID, DEFAULT_CASH_WALLET_ID, db, initDatabase, sqlite };
 
 export async function hasCompletedOnboarding(): Promise<boolean> {
   await initDatabase();
@@ -56,7 +47,8 @@ export interface CompleteOnboardingInput {
 
 /**
  * Completes first-launch onboarding: updates user settings, localizes seeded categories,
- * and creates initial Cash & Bank wallets with integer minor-unit starting balances.
+ * creates initial Cash & Bank wallets with integer minor-unit starting balances, and
+ * seeds default quick templates.
  */
 export async function completeOnboarding(input: CompleteOnboardingInput): Promise<void> {
   await initDatabase();
@@ -172,43 +164,80 @@ export async function completeOnboarding(input: CompleteOnboardingInput): Promis
       })
       .where(eq(schema.categories.id, cat.id));
   }
-}
 
-export interface DashboardSummary {
-  totalBalanceMinor: number;
-  reportingCurrency: CurrencyCode;
-  walletCount: number;
-  transactionCount: number;
+  await seedDefaultQuickTemplates(db, {
+    locale: input.locale,
+    currency: input.reportingCurrency,
+  });
 }
 
 /**
- * Derives total balance from wallets.initial_balance_minor + confirmed non-deleted transactions.
+ * Derives total balance, current-month cashflow, safe-to-spend today, and recent transactions
+ * from wallets.initial_balance_minor + confirmed non-deleted transactions.
  * Never relies on a mutable stored balance column.
  */
 export async function getDashboardSummary(): Promise<DashboardSummary> {
   await initDatabase();
 
-  const settingsRows = await db
-    .select({ reportingCurrency: schema.userSettings.reportingCurrency })
-    .from(schema.userSettings)
-    .where(
-      and(
-        eq(schema.userSettings.id, DEFAULT_SETTINGS_ID),
-        isNull(schema.userSettings.deletedAt),
-      ),
-    )
-    .limit(1);
+  const today = toCivilDate();
+  const { year, month, day } = parseCivilDate(today);
+  const lastDay = daysInMonth(year, month);
+  const monthStart = formatCivilDateParts(year, month, 1);
+  const monthEnd = formatCivilDateParts(year, month, lastDay);
+  const daysLeftInCycle = Math.max(1, lastDay - day + 1);
+
+  const [settingsRows, activeWallets, confirmedTxs, activeBudgets, recentTransactions] =
+    await Promise.all([
+      db
+        .select({ reportingCurrency: schema.userSettings.reportingCurrency })
+        .from(schema.userSettings)
+        .where(
+          and(
+            eq(schema.userSettings.id, DEFAULT_SETTINGS_ID),
+            isNull(schema.userSettings.deletedAt),
+          ),
+        )
+        .limit(1),
+      db
+        .select({
+          id: schema.wallets.id,
+          initialBalanceMinor: schema.wallets.initialBalanceMinor,
+          includeInTotal: schema.wallets.includeInTotal,
+        })
+        .from(schema.wallets)
+        .where(and(eq(schema.wallets.isArchived, false), isNull(schema.wallets.deletedAt))),
+      db
+        .select({
+          type: schema.transactions.type,
+          reportingAmountMinor: schema.transactions.reportingAmountMinor,
+          toAmountMinor: schema.transactions.toAmountMinor,
+          walletId: schema.transactions.walletId,
+          toWalletId: schema.transactions.toWalletId,
+          occurredDate: schema.transactions.occurredDate,
+        })
+        .from(schema.transactions)
+        .where(
+          and(
+            eq(schema.transactions.status, 'confirmed'),
+            isNull(schema.transactions.deletedAt),
+          ),
+        ),
+      db
+        .select({
+          amountLimitMinor: schema.budgets.amountLimitMinor,
+        })
+        .from(schema.budgets)
+        .where(
+          and(
+            isNull(schema.budgets.deletedAt),
+            lte(schema.budgets.startDate, today),
+            gte(schema.budgets.endDate, today),
+          ),
+        ),
+      listTransactions({ limit: 10 }),
+    ]);
 
   const reportingCurrency = (settingsRows[0]?.reportingCurrency ?? 'VND') as CurrencyCode;
-
-  const activeWallets = await db
-    .select({
-      id: schema.wallets.id,
-      initialBalanceMinor: schema.wallets.initialBalanceMinor,
-      includeInTotal: schema.wallets.includeInTotal,
-    })
-    .from(schema.wallets)
-    .where(and(eq(schema.wallets.isArchived, false), isNull(schema.wallets.deletedAt)));
 
   const includedWalletIds = new Set<string>();
   let totalBalanceMinor = 0;
@@ -220,35 +249,29 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
     }
   }
 
-  const confirmedTxs = await db
-    .select({
-      type: schema.transactions.type,
-      reportingAmountMinor: schema.transactions.reportingAmountMinor,
-      toAmountMinor: schema.transactions.toAmountMinor,
-      walletId: schema.transactions.walletId,
-      toWalletId: schema.transactions.toWalletId,
-    })
-    .from(schema.transactions)
-    .where(
-      and(
-        eq(schema.transactions.status, 'confirmed'),
-        isNull(schema.transactions.deletedAt),
-      ),
-    );
+  let monthIncomeMinor = 0;
+  let monthExpenseMinor = 0;
 
   for (const tx of confirmedTxs) {
     const sourceIncluded = includedWalletIds.has(tx.walletId);
     const destIncluded = tx.toWalletId !== null && includedWalletIds.has(tx.toWalletId);
+    const inCurrentMonth = tx.occurredDate >= monthStart && tx.occurredDate <= monthEnd;
 
     switch (tx.type) {
       case 'income':
         if (sourceIncluded) {
           totalBalanceMinor += tx.reportingAmountMinor;
+          if (inCurrentMonth) {
+            monthIncomeMinor += tx.reportingAmountMinor;
+          }
         }
         break;
       case 'expense':
         if (sourceIncluded) {
           totalBalanceMinor -= tx.reportingAmountMinor;
+          if (inCurrentMonth) {
+            monthExpenseMinor += tx.reportingAmountMinor;
+          }
         }
         break;
       case 'adjustment':
@@ -266,14 +289,37 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
     }
   }
 
+  const totalBudgetLimitMinor = activeBudgets.reduce((sum, b) => sum + b.amountLimitMinor, 0);
+  const remainingBudgetMinor =
+    totalBudgetLimitMinor > 0
+      ? totalBudgetLimitMinor - monthExpenseMinor
+      : monthIncomeMinor > 0
+        ? monthIncomeMinor - monthExpenseMinor
+        : totalBalanceMinor;
+
+  const safeToSpendTodayMinor = computeSafeToSpendTodayMinor({
+    remainingBudgetMinor,
+    daysLeftInCycle,
+  });
+
   return {
     totalBalanceMinor,
+    monthIncomeMinor,
+    monthExpenseMinor,
+    safeToSpendTodayMinor,
     reportingCurrency,
     walletCount: activeWallets.length,
     transactionCount: confirmedTxs.length,
+    recentTransactions,
   };
 }
 
 export * from './schema';
+export * from './repositories';
 export { DB_NAME, SCHEMA_VERSION, createPreMigrationSnapshot } from './migrations';
-export { DEFAULT_SETTINGS_ID, LOCAL_USER_ID, seedDefaults } from './seed';
+export {
+  DEFAULT_SETTINGS_ID,
+  LOCAL_USER_ID,
+  seedDefaultQuickTemplates,
+  seedDefaults,
+} from './seed';
