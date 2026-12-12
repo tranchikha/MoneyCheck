@@ -11,3 +11,7 @@ export * from './goals';
 export * from './recurring';
 export * from './debts';
 export * from './sync';
+export * from './bankRules';
+export * from './bankParsers';
+export * from './receiptParser';
+export * from './deepLink';
