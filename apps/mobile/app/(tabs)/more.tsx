@@ -160,18 +160,20 @@ export default function MoreScreen() {
           </ProGate>
         </View>
 
-        {/* Legal & Attribution */}
+        {/* Security, Language & Attribution */}
         <View className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          <MenuRow
+            icon="shield-checkmark-outline"
+            title="Security & Language"
+            subtitle="App PIN lock, privacy blur & Tiếng Việt / English"
+            onPress={() => router.push('/security' as Href)}
+          />
+          <View className="h-px bg-slate-100" />
           <MenuRow
             icon="document-text-outline"
             title="Open Source Licenses"
             subtitle="Commercial-safe MIT / Apache-2.0 / BSD notices"
-            onPress={() =>
-              Alert.alert(
-                'Open Source Licenses',
-                'Full in-app license attribution viewer will be populated from LICENSE.md in Phase 7.',
-              )
-            }
+            onPress={() => router.push('/licenses' as Href)}
           />
         </View>
 

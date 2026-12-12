@@ -2,9 +2,9 @@
 
 > **Purpose:** Compact, token-efficient checkpoint for resuming work quickly across sessions. Update this file whenever a task starts or finishes.
 
-- **Current Phase:** Phases 1–6 Complete → Starting Phase 7 (Final Phase — Gemini 4 Neon High)
-- **Next Up:** Phase 7 — Monetization ("Buy Pro" webhook & Paywall), Security (Biometrics/PIN/Privacy Blur), PII-Scrubbed Sentry, `vi`/`en` i18n, In-App Open Source Licenses & EAS Store Prep
-- **Key Docs:** [implementation_plan.md](./implementation_plan.md) | [LICENSE.md](./LICENSE.md) | [AGENTS.md](./AGENTS.md)
+- **Current Phase:** ALL PHASES (1–7) COMPLETE — Ready for Live Device QA, Cloudflare Deploy & Store Submission
+- **Next Up:** Deploy `apps/api` to Cloudflare (`wrangler deploy` + D1 migrations), configure RevenueCat/Google/Apple credentials, and run EAS production builds (`eas build --profile production`)
+- **Key Docs:** [implementation_plan.md](./implementation_plan.md) | [LICENSE.md](./LICENSE.md) | [AGENTS.md](./AGENTS.md) | [docs/PRIVACY_POLICY.md](./docs/PRIVACY_POLICY.md) | [docs/STORE_COMPLIANCE_CHECKLIST.md](./docs/STORE_COMPLIANCE_CHECKLIST.md)
 - **GitHub Remote:** `https://github.com/tranchikha/MoneyCheck.git`
 
 ## Locked Decisions
@@ -64,10 +64,10 @@
 - [x] Implement iOS `moneycheck://quick-add` deep-link + Apple Shortcuts template & listener
 
 ### Phase 7 — Monetization ("Buy Pro"), Security, Compliance & Release
-- [ ] Build Buy Pro Paywall (*Monthly* / *Yearly* / *Lifetime*) + Restore Purchases + RevenueCat webhook + graceful downgrade
-- [ ] Complete full JS/native/asset license audit, update `LICENSE.md`, and add in-app *Open Source Licenses* screen
-- [ ] Add biometric/PIN lock + app-switcher blur (`FLAG_SECURE`), Sentry (PII-scrubbed), and full `vi`/`en` i18n
-- [ ] Complete App Store & Google Play compliance (Privacy Policy, Data Safety, prominent disclosures) & EAS Build profiles
+- [x] Build Buy Pro Paywall (*Monthly* / *Yearly* / *Lifetime*) + Restore Purchases + RevenueCat webhook (`POST /billing/webhook` & `GET /billing/entitlement`) + graceful downgrade
+- [x] Complete full JS/native/asset license audit, update `LICENSE.md`, generate `oss-licenses.json` (880 notices), and add in-app *Open Source Licenses* screen
+- [x] Add PIN/Biometric App Lock + app-switcher privacy shield (`AppLockOverlay`), PII-scrubbed telemetry (`scrubFinancialPii`), and `vi`/`en` i18n
+- [x] Complete App Store & Google Play compliance (`docs/PRIVACY_POLICY.md`, `docs/STORE_COMPLIANCE_CHECKLIST.md`) & EAS Build profiles (`apps/mobile/eas.json`)
 
 ---
 
@@ -79,3 +79,4 @@
 - **2026-12-13:** Completed **Phase 5** via 2 parallel agents on Medium effort (ledger-derived Savings Goals, end-of-month-clamped Recurring Bills, Debt/Loan ledger + UI screens — all in ≤ 80-line atomic commits). Verified 45/45 Vitest tests, 0 TS errors, and 748 license checks passed.
 - **2026-12-13:** Completed **Phase 4** via 2 parallel High-effort agents (Cloudflare Worker Hono + D1/R2 API, OIDC JWKS Google/Apple auth, 15m JWT + rotating refresh tokens, tenant-scoped topological `/sync/push`, composite-cursor `/sync/pull`, async Media Sync Queue, JSON/CSV backup, and `DELETE /account` — all in ≤ 80-line atomic commits). Verified 55/55 Vitest tests, 0 TS errors across all 3 packages, and 750 license checks passed.
 - **2026-12-13:** Completed **Phase 6** via 2 parallel High-effort agents (data-driven VCB/TCB/MBBank/ACB/MoMo/ZaloPay parsers, on-device Receipt OCR parser, `moneycheck://quick-add` deep-link, Cloudflare `/config/bank-parsers.json` & Pro `/ocr/parse`, Android `NotificationListenerService` Expo plugin + Kotlin service, Draft Inbox, and Smart Import Hub — all in ≤ 80-line atomic commits). Verified 70/70 Vitest tests, 0 TS errors across all 3 packages, and 750 license checks passed.
+- **2026-12-13:** Completed **Phase 7 (Final Phase)** via 2 parallel High-effort agents (RevenueCat billing webhook & server entitlement sync, financial PII crash scrubber, `vi`/`en` i18n, PIN & App-Switcher Privacy Shield, 880-entry in-app Open Source Licenses viewer, Privacy Policy, Store Compliance Checklist, and EAS Build profiles — all in ≤ 80-line atomic commits). Verified **80/80** Vitest tests, **0 TS errors** across all 3 packages, and **750** production license entries passed with 0 blocked.

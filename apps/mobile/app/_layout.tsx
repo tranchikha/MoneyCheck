@@ -11,6 +11,9 @@ import { parseQuickAddDeepLink } from '@moneycheck/shared';
 import { createDraftTransaction, hasCompletedOnboarding, initDatabase } from '../db';
 import { useEntitlementStore } from '../services/entitlements';
 import { hydrateAuth } from '../services/auth';
+import { hydrateSecurity } from '../services/security';
+import { hydrateI18n } from '../hooks/useI18n';
+import { AppLockOverlay } from '../components/AppLockOverlay';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -32,7 +35,12 @@ function RootNavigator() {
     async function bootstrap() {
       try {
         await initDatabase();
-        await Promise.all([useEntitlementStore.getState().hydrate(), hydrateAuth()]);
+        await Promise.all([
+          useEntitlementStore.getState().hydrate(),
+          hydrateAuth(),
+          hydrateSecurity(),
+          hydrateI18n(),
+        ]);
         if (mounted) {
           setDbReady(true);
         }
@@ -146,6 +154,14 @@ function RootNavigator() {
         options={{ headerShown: false }}
       />
       <Stack.Screen
+        name="security"
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="licenses"
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
         name="paywall"
         options={{ presentation: 'modal', headerShown: false }}
       />
@@ -159,6 +175,7 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         <StatusBar style="dark" />
         <RootNavigator />
+        <AppLockOverlay />
       </QueryClientProvider>
     </SafeAreaProvider>
   );
