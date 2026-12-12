@@ -10,3 +10,4 @@ export * from './analytics';
 export * from './goals';
 export * from './recurring';
 export * from './debts';
+export * from './sync';
