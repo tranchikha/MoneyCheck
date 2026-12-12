@@ -10,8 +10,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { PRO_FEATURES, type ProFeatureKey } from '@moneycheck/shared';
+import * as SecureStore from 'expo-secure-store';
+import { PRO_FEATURES, type EntitlementState, type ProFeatureKey } from '@moneycheck/shared';
 import { useEntitlement } from '../hooks/useEntitlement';
+import { useEntitlementStore } from '../services/entitlements';
+import { API_BASE_URL, refreshAccessToken, useAuthStore } from '../services/auth';
 
 type PlanId = 'monthly' | 'yearly' | 'lifetime';
 
@@ -59,6 +62,7 @@ export default function PaywallModal() {
   const params = useLocalSearchParams<{ feature?: string }>();
   const { isPro, isRefreshing, restorePurchases } = useEntitlement();
   const [selectedPlan, setSelectedPlan] = useState<PlanId>('yearly');
+  const [syncingServer, setSyncingServer] = useState(false);
 
   const highlightedFeature =
     params.feature && params.feature in PRO_FEATURES
@@ -68,9 +72,31 @@ export default function PaywallModal() {
   const handleSubscribe = () => {
     const plan = PLAN_OPTIONS.find((p) => p.id === selectedPlan);
     Alert.alert(
-      'In-App Purchases Reserved',
-      `Selected ${plan?.title ?? selectedPlan} (${plan?.price ?? ''}). StoreKit 2 & Google Play Billing via RevenueCat will be activated in Phase 7.`,
+      'Store Billing Ready',
+      `Selected ${plan?.title ?? selectedPlan} (${plan?.price ?? ''}). Complete checkout via App Store / Google Play once production SKUs are published, or sync an active server entitlement below.`,
     );
+  };
+
+  const handleSyncServerEntitlement = async () => {
+    setSyncingServer(true);
+    try {
+      const token = useAuthStore.getState().accessToken ?? (await refreshAccessToken());
+      if (!token) {
+        Alert.alert('Sign In Required', 'Sign in under Cloud Sync & Backup to verify your MoneyCheck Pro server entitlement.');
+        return;
+      }
+      const res = await fetch(`${API_BASE_URL}/billing/entitlement`, { headers: { Authorization: `Bearer ${token}` } });
+      if (!res.ok) throw new Error(`Server returned ${res.status}`);
+      const next = (await res.json()) as EntitlementState;
+      if (next.tier !== 'free' && next.tier !== 'pro') throw new Error('Invalid entitlement response');
+      await SecureStore.setItemAsync('moneycheck_entitlement_cache_v1', JSON.stringify(next)).catch(() => undefined);
+      useEntitlementStore.setState({ state: next, hydrated: true });
+      Alert.alert('Entitlement Synced', next.tier === 'pro' ? 'Your MoneyCheck Pro entitlement is active.' : 'Synced: Free tier active. All local data remains unlocked and exportable.');
+    } catch (err) {
+      Alert.alert('Sync Failed', err instanceof Error ? err.message : 'Unable to reach billing server.');
+    } finally {
+      setSyncingServer(false);
+    }
   };
 
   const handleRestore = async () => {
@@ -191,25 +217,21 @@ export default function PaywallModal() {
           </Text>
         </Pressable>
 
-        {/* Restore Purchases (App Store Requirement) */}
-        <Pressable
-          onPress={() => void handleRestore()}
-          disabled={isRefreshing}
-          className="mt-3 flex-row items-center justify-center py-2.5"
-        >
-          {isRefreshing ? (
-            <ActivityIndicator size="small" color="#0F766E" />
-          ) : (
-            <Text className="text-sm font-semibold text-brand-700">
-              Restore Purchases
-            </Text>
-          )}
-        </Pressable>
+        {/* Restore Purchases & Server Sync */}
+        <View className="mt-3 flex-row items-center justify-center gap-6 py-2">
+          <Pressable onPress={() => void handleRestore()} disabled={isRefreshing || syncingServer} className="py-1">
+            {isRefreshing ? <ActivityIndicator size="small" color="#0F766E" /> : <Text className="text-sm font-semibold text-brand-700">Restore Purchases</Text>}
+          </Pressable>
+          <Pressable onPress={() => void handleSyncServerEntitlement()} disabled={syncingServer || isRefreshing} className="py-1">
+            {syncingServer ? <ActivityIndicator size="small" color="#0F766E" /> : <Text className="text-sm font-semibold text-brand-700">Sync Server Entitlement</Text>}
+          </Pressable>
+        </View>
 
         {/* Graceful Downgrade Guarantee */}
         <Text className="mt-2 text-center text-xs leading-5 text-slate-500">
-          Your local data always belongs to you. If a Pro subscription ever expires,
-          MoneyCheck never locks or deletes your offline transactions or local exports.
+          Your local data always belongs to you. Pro includes a 14-day offline grace window,
+          and if a subscription ever expires, MoneyCheck never locks or deletes your offline
+          transactions, wallets, or free local JSON/CSV exports.
         </Text>
       </ScrollView>
     </SafeAreaView>
