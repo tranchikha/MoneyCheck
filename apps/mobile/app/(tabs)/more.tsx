@@ -117,6 +117,13 @@ export default function MoreScreen() {
             subtitle="Track receivables, payables & repayments"
             onPress={() => router.push('/debts')}
           />
+          <View className="h-px bg-slate-100" />
+          <MenuRow
+            icon="cloud-upload-outline"
+            title="Cloud Sync & Backup"
+            subtitle="Account, delta sync & free JSON/CSV exports"
+            onPress={() => router.push('/sync-settings')}
+          />
         </View>
 
         {/* Cloud Sync (Pro Gated) */}
@@ -126,17 +133,23 @@ export default function MoreScreen() {
             title={PRO_FEATURES.cloud_sync.label}
             description={PRO_FEATURES.cloud_sync.description}
           >
-            <View className="rounded-2xl border border-brand-200 bg-brand-50 p-4">
-              <View className="flex-row items-center gap-2">
-                <Ionicons name="cloud-done-outline" size={20} color="#0F766E" />
-                <Text className="text-sm font-semibold text-brand-900">
-                  Cloud Sync Ready (Phase 4)
-                </Text>
+            <Pressable
+              onPress={() => router.push('/sync-settings')}
+              className="rounded-2xl border border-brand-200 bg-brand-50 p-4 active:bg-brand-100"
+            >
+              <View className="flex-row items-center justify-between">
+                <View className="flex-row items-center gap-2">
+                  <Ionicons name="cloud-done-outline" size={20} color="#0F766E" />
+                  <Text className="text-sm font-semibold text-brand-900">
+                    Cloud Sync & Backup Ready
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color="#0F766E" />
               </View>
               <Text className="mt-1 text-xs text-brand-800">
-                Pro entitlement verified. Cloudflare D1 sync will connect here in Phase 4.
+                Tap to sign in, run Cloudflare delta sync, or export local backups.
               </Text>
-            </View>
+            </Pressable>
           </ProGate>
         </View>
 

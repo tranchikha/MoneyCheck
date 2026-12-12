@@ -8,6 +8,7 @@ import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-quer
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { hasCompletedOnboarding, initDatabase } from '../db';
 import { useEntitlementStore } from '../services/entitlements';
+import { hydrateAuth } from '../services/auth';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -29,7 +30,7 @@ function RootNavigator() {
     async function bootstrap() {
       try {
         await initDatabase();
-        await useEntitlementStore.getState().hydrate();
+        await Promise.all([useEntitlementStore.getState().hydrate(), hydrateAuth()]);
         if (mounted) {
           setDbReady(true);
         }
@@ -117,6 +118,10 @@ function RootNavigator() {
       />
       <Stack.Screen
         name="debts"
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="sync-settings"
         options={{ headerShown: false }}
       />
       <Stack.Screen
