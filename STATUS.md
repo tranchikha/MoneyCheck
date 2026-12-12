@@ -4,7 +4,8 @@
 
 - **Current Phase:** Pre-Phase 1 (Planning & Repo Bootstrap Complete)
 - **Next Up:** Phase 1 — Initialize pnpm monorepo, Expo Router app, `expo-sqlite` + Drizzle schema, and Pro/License scaffolding
-- **Key Docs:** [implementation_plan.md](./implementation_plan.md) | [LICENSE.md](./LICENSE.md)
+- **Key Docs:** [implementation_plan.md](./implementation_plan.md) | [LICENSE.md](./LICENSE.md) | [AGENTS.md](./AGENTS.md)
+- **GitHub Remote:** `https://github.com/tranchikha/MoneyCheck.git`
 
 ## Locked Decisions
 - **Platforms:** Android & iOS (React Native / Expo + TypeScript)
@@ -22,6 +23,7 @@
 - [x] Define architecture & phased roadmap (`implementation_plan.md`)
 - [x] Create commercial license ledger (`LICENSE.md`)
 - [x] Initialize Git repository & status tracker (`STATUS.md`)
+- [x] Add standing workspace rules (`AGENTS.md`) & configure GitHub `origin` remote
 
 ### Phase 1 — Foundation & Monorepo Setup
 - [ ] Configure pnpm workspace (`apps/mobile`, `apps/api`, `packages/shared`), `.npmrc` (`node-linker=hoisted`), and Metro `watchFolders`
