@@ -24,3 +24,7 @@ description: Standing repository rules for MoneyCheck (git push after verified t
    - **Phases 1, 2, 3, 5:** Use **Gemini 4 Neon (Medium)**.
    - **Phases 4, 6, 7:** Use **Gemini 4 Neon (High)**.
    - Because the agent cannot change the UI Model Selection setting automatically, remind the user to switch effort before starting a phase that requires a different effort level.
+
+6. **Small Atomic Commits (≤ 80 Lines Changed, Phase 2+)**
+   - From Phase 2 onward, keep every commit to **80 changed lines or fewer** (`insertions + deletions <= 80`, excluding auto-generated lockfiles like `pnpm-lock.yaml`).
+   - Prefer multiple small, logical, well-tested commits (splitting large modules/screens into focused files or staged hunks) over large monolithic commits.
