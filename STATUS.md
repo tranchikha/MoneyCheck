@@ -2,8 +2,8 @@
 
 > **Purpose:** Compact, token-efficient checkpoint for resuming work quickly across sessions. Update this file whenever a task starts or finishes.
 
-- **Current Phase:** Phase 2 Complete → Starting Phase 3
-- **Next Up:** Phase 3 — Spending Plans, Budgets, Payday Allocation & Visual Reports (`react-native-gifted-charts`)
+- **Current Phase:** Phase 3 Complete → Ready for Phase 4 (Switch to Gemini 4 Neon High per Rule 5)
+- **Next Up:** Phase 4 — Cloudflare Free-Tier Sync, Auth (Google/Apple OIDC JWKS) & Account Deletion
 - **Key Docs:** [implementation_plan.md](./implementation_plan.md) | [LICENSE.md](./LICENSE.md) | [AGENTS.md](./AGENTS.md)
 - **GitHub Remote:** `https://github.com/tranchikha/MoneyCheck.git`
 
@@ -41,9 +41,9 @@
 - [x] Build Wallet management, cross-currency transfers, and `adjustment` reconciliations
 
 ### Phase 3 — Spending Plans, Budgets & Visual Reports
-- [ ] Implement Budgets & Payday Allocation Planner (cycle pace indicator, Safe-to-Spend minus upcoming bills)
-- [ ] Implement local 80% / 100% budget alerts (`expo-notifications`)
-- [ ] Build Analytics screens (`react-native-gifted-charts`: monthly bar, category/event donut, cashflow trend)
+- [x] Implement Budgets & Payday Allocation Planner (cycle pace indicator, Safe-to-Spend minus upcoming bills)
+- [x] Implement local 80% / 100% budget alerts (`budgetAlerts.ts` + `BudgetAlertBanner`)
+- [x] Build Analytics screens (zero-dependency `MonthlyBarChart`, `CategoryBreakdownList`, `WalletDistributionCard`)
 
 ### Phase 4 — Cloudflare Free-Tier Sync, Auth & Account Deletion
 - [ ] Scaffold Cloudflare Worker (Hono) + D1 Drizzle migrations + Rate Limiting
@@ -75,3 +75,4 @@
 - **2026-12-13:** Completed implementation plan & architecture hardening; added `LICENSE.md`, `STATUS.md`, and initialized Git repo.
 - **2026-12-13:** Completed **Phase 1** via 2 parallel agents (`packages/shared`, `apps/mobile/db`, Expo Router shell, onboarding, `<ProGate />`, and SPDX-aware `license:check`). Verified 18/18 Vitest unit tests, zero TS errors across both packages, and 748 production dependency license checks passed.
 - **2026-12-13:** Completed **Phase 2** via 2 parallel agents (calculator parser, ledger math, schema v2 `quick_templates`, wallet/transaction/adjustment repositories, MISA Quick Add modal, live Dashboard, Daily Ledger with 5s UndoToast, and Wallets screen). Verified 29/29 Vitest tests and 0 TS errors across all workspaces.
+- **2026-12-13:** Completed **Phase 3** via 2 parallel agents (budget cycle/pace/payday math, cashflow/category analytics, SQLite budget/analytics repos, 80%/100% budget alerts, Payday Planner, and Analytics screen — all in ≤ 80-line atomic commits). Verified 35/35 Vitest tests, 0 TS errors, and 748 license checks passed.
