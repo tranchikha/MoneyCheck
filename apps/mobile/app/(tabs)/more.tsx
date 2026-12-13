@@ -1,15 +1,12 @@
 import React from 'react';
-import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, type Href } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import * as SecureStore from 'expo-secure-store';
 import { PRO_FEATURES } from '@moneycheck/shared';
 import { ProGate } from '../../components/ProGate';
 import { useEntitlement } from '../../hooks/useEntitlement';
 import { useI18n } from '../../hooks/useI18n';
-import { useEntitlementStore } from '../../services/entitlements';
-import { IS_TEST_MODE } from '../../services/testMode';
 
 interface MenuRowProps {
   icon: keyof typeof Ionicons.glyphMap;
@@ -40,13 +37,6 @@ export default function MoreScreen() {
   const router = useRouter();
   const { isPro, state, openPaywall } = useEntitlement();
   const { t } = useI18n();
-  const setDevProOverride = useEntitlementStore((s) => s.setDevProOverride);
-  const handlePreviewTrial = async () => {
-    await useEntitlementStore.getState().clearEntitlementCache();
-    await SecureStore.deleteItemAsync('moneycheck_trial_meta_v1').catch(() => undefined);
-    useEntitlementStore.setState({ hydrated: true, trialUsed: false, trialPromptDismissedAt: null });
-    router.push('/(tabs)');
-  };
 
   return (
     <SafeAreaView className="flex-1 bg-slate-50" edges={['top']}>
@@ -180,39 +170,6 @@ export default function MoreScreen() {
             onPress={() => router.push('/licenses' as Href)}
           />
         </View>
-
-        {/* Dev / Friend-Test Pro Entitlement Toggle */}
-        {IS_TEST_MODE ? (
-          <View className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-slate-100 p-4">
-            <View className="flex-row items-center justify-between">
-              <View className="flex-1 pr-3">
-                <Text className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                  Developer Mode
-                </Text>
-                <Text className="mt-0.5 text-sm font-semibold text-slate-900">
-                  Simulate MoneyCheck Pro
-                </Text>
-                <Text className="text-xs text-slate-500">
-                  Persists in SecureStore to test Free vs Pro gates offline.
-                </Text>
-              </View>
-              <Switch
-                value={isPro}
-                onValueChange={(next) => void setDevProOverride(next)}
-                trackColor={{ false: '#CBD5E1', true: '#14B8A6' }}
-                thumbColor="#FFFFFF"
-              />
-            </View>
-            <Pressable
-              onPress={() => void handlePreviewTrial()}
-              className="mt-3 items-center rounded-xl border border-amber-300 bg-amber-50 py-2 active:bg-amber-100"
-            >
-              <Text className="text-xs font-bold text-amber-900">
-                Reset & Preview 3-Day Trial
-              </Text>
-            </Pressable>
-          </View>
-        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
