@@ -181,6 +181,9 @@ export const useEntitlementStore = create<EntitlementStore>((set, get) => ({
     }
     await persistEntitlement(next);
     set(enabled ? { state: next } : { state: next, trialUsed: false, trialPromptDismissedAt: null });
+    if (!enabled) {
+      void get().refreshEntitlement();
+    }
   },
 
   clearEntitlementCache: async () => {

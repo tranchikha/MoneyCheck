@@ -76,7 +76,12 @@ export default function SyncSettingsScreen() {
         <View><Text className="text-lg font-bold text-slate-900">{t('more.cloudSyncBackup')}</Text><Text className="text-xs text-slate-500">{t('sync.subtitle')}</Text></View>
       </View>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 36 }}>
-        <CloudAccountCard busy={busy} onEmailAuth={onEmailAuth} onOidc={onOidc} onSignOut={() => run('out', signOut)} />
+        <CloudAccountCard
+          busy={busy}
+          onEmailAuth={onEmailAuth}
+          onOidc={onOidc}
+          onSignOut={() => run('out', async () => { await signOut(); await useEntitlementStore.getState().clearEntitlementCache(); await useEntitlementStore.getState().refreshEntitlement(); await refreshMeta(); })}
+        />
         <View className={`rounded-2xl border p-4 ${canCloudSync ? 'border-brand-200 bg-white' : 'border-slate-200 bg-slate-100 opacity-60'}`}>
           <View className="flex-row items-center justify-between">
             <Text className={`text-sm font-bold ${canCloudSync ? 'text-slate-900' : 'text-slate-500'}`}>{t('sync.title')}</Text>
