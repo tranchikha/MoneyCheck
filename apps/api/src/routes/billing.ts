@@ -9,6 +9,7 @@ import {
   type EntitlementTier,
 } from '@moneycheck/shared';
 import { Hono } from 'hono';
+import { resolveEffectiveEntitlement } from '../entitlementResolver';
 import { requireAuth } from '../middleware';
 import type { AppBindings } from '../types';
 
@@ -59,15 +60,7 @@ billingRoutes.post('/webhook', async (c) => {
 });
 
 billingRoutes.get('/entitlement', requireAuth, async (c) => {
-  const row = await c.env.DB.prepare(
-    'SELECT tier, plan_type, status, expires_at, last_verified_at FROM entitlements WHERE user_id = ?',
-  )
-    .bind(c.get('userId'))
-    .first<EntitlementRow>();
-  const state: EntitlementState = row
-    ? { tier: row.tier, planType: row.plan_type, status: row.status, expiresAt: row.expires_at, lastVerifiedAt: row.last_verified_at }
-    : FREE_ENTITLEMENT_STATE;
-  return c.json(state);
+  return c.json(await resolveEffectiveEntitlement(c.env, c.get('userId')));
 });
 
 billingRoutes.post('/start-trial', requireAuth, async (c) => {

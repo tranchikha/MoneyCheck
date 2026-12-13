@@ -1,23 +1,11 @@
 import {
-  FREE_ENTITLEMENT_STATE,
   isFeatureEntitled,
-  type EntitlementPlanType,
-  type EntitlementState,
-  type EntitlementStatus,
-  type EntitlementTier,
   type ProFeatureKey,
 } from '@moneycheck/shared';
 import type { MiddlewareHandler } from 'hono';
+import { resolveEffectiveEntitlement } from './entitlementResolver';
 import { verifyAccessToken } from './jwt';
 import type { AppBindings } from './types';
-
-interface EntitlementRow {
-  tier: EntitlementTier;
-  plan_type: EntitlementPlanType;
-  status: EntitlementStatus;
-  expires_at: number | null;
-  last_verified_at: number | null;
-}
 
 export const requireAuth: MiddlewareHandler<AppBindings> = async (c, next) => {
   const match = /^Bearer\s+(.+)$/i.exec((c.req.header('authorization') ?? '').trim());
@@ -33,21 +21,7 @@ export function requireProEntitlement(
   feature: ProFeatureKey = 'cloud_sync',
 ): MiddlewareHandler<AppBindings> {
   return async (c, next) => {
-    const userId = c.get('userId');
-    const row = await c.env.DB.prepare(
-      'SELECT tier, plan_type, status, expires_at, last_verified_at FROM entitlements WHERE user_id = ?',
-    )
-      .bind(userId)
-      .first<EntitlementRow>();
-    const state: EntitlementState = row
-      ? {
-          tier: row.tier,
-          planType: row.plan_type,
-          status: row.status,
-          expiresAt: row.expires_at,
-          lastVerifiedAt: row.last_verified_at,
-        }
-      : FREE_ENTITLEMENT_STATE;
+    const state = await resolveEffectiveEntitlement(c.env, c.get('userId'));
     if (!isFeatureEntitled(feature, state)) return c.json({ error: 'PRO_REQUIRED', feature }, 403);
     await next();
   };

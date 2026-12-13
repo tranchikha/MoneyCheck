@@ -5,6 +5,7 @@ import {
 } from '@moneycheck/shared';
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
+import { getActivePromoConfig } from '../entitlementResolver';
 import type { AppBindings } from '../types';
 import { runVisionReceiptOcr } from './visionOcr';
 
@@ -49,6 +50,11 @@ export const configRoutes = new Hono<AppBindings>();
 configRoutes.get('/bank-parsers.json', (c) => {
   c.header('Cache-Control', 'public, max-age=3600');
   return c.json({ version: 1, rules: DEFAULT_BANK_PARSER_RULES });
+});
+
+configRoutes.get('/promo', (c) => {
+  c.header('Cache-Control', 'public, max-age=300');
+  return c.json(getActivePromoConfig(c.env));
 });
 
 export const ocrRoutes = new Hono<AppBindings>();
