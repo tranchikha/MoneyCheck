@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, type Href } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -9,6 +9,7 @@ import { ProGate } from '../../components/ProGate';
 import { useEntitlement } from '../../hooks/useEntitlement';
 import { useI18n } from '../../hooks/useI18n';
 import { useEntitlementStore } from '../../services/entitlements';
+import { IS_TEST_MODE } from '../../services/testMode';
 
 interface MenuRowProps {
   icon: keyof typeof Ionicons.glyphMap;
@@ -45,10 +46,6 @@ export default function MoreScreen() {
     await SecureStore.deleteItemAsync('moneycheck_trial_meta_v1').catch(() => undefined);
     useEntitlementStore.setState({ hydrated: true, trialUsed: false, trialPromptDismissedAt: null });
     router.push('/(tabs)');
-  };
-
-  const showComingSoon = (featureName: string, phase: string) => {
-    Alert.alert(featureName, `Scheduled for ${phase}.`);
   };
 
   return (
@@ -100,8 +97,8 @@ export default function MoreScreen() {
           <MenuRow
             icon="pricetags-outline"
             title={t('more.categoriesEvents')}
-            subtitle="Vietnamese & English 2-level categories"
-            onPress={() => showComingSoon(t('more.categoriesEvents'), 'Phase 2')}
+            subtitle="Vietnamese & English categories + trip budgets"
+            onPress={() => router.push('/categories' as Href)}
           />
           <View className="h-px bg-slate-100" />
           <MenuRow
@@ -184,8 +181,8 @@ export default function MoreScreen() {
           />
         </View>
 
-        {/* Dev-only Pro Entitlement Toggle */}
-        {__DEV__ ? (
+        {/* Dev / Friend-Test Pro Entitlement Toggle */}
+        {IS_TEST_MODE ? (
           <View className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-slate-100 p-4">
             <View className="flex-row items-center justify-between">
               <View className="flex-1 pr-3">

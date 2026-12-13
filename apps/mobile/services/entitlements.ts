@@ -5,6 +5,7 @@ import {
   PRO_TRIAL_DURATION_MS,
   type EntitlementState,
 } from '@moneycheck/shared';
+import { IS_TEST_MODE } from './testMode';
 
 const ENTITLEMENT_CACHE_KEY = 'moneycheck_entitlement_cache_v1';
 const TRIAL_META_KEY = 'moneycheck_trial_meta_v1';
@@ -136,7 +137,7 @@ export const useEntitlementStore = create<EntitlementStore>((set, get) => ({
   },
 
   setDevProOverride: async (enabled: boolean) => {
-    if (!__DEV__) {
+    if (!IS_TEST_MODE) {
       return;
     }
     const now = Date.now();

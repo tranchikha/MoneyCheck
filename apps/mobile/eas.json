@@ -8,7 +8,8 @@
       "developmentClient": true,
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://moneycheck-api.khab1304690.workers.dev"
+        "EXPO_PUBLIC_API_URL": "https://moneycheck-api.khab1304690.workers.dev",
+        "EXPO_PUBLIC_TEST_MODE": "true"
       },
       "ios": {
         "simulator": true
@@ -17,7 +18,8 @@
     "preview": {
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://moneycheck-api.khab1304690.workers.dev"
+        "EXPO_PUBLIC_API_URL": "https://moneycheck-api.khab1304690.workers.dev",
+        "EXPO_PUBLIC_TEST_MODE": "true"
       },
       "android": {
         "buildType": "apk"
@@ -26,7 +28,8 @@
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://moneycheck-api.khab1304690.workers.dev"
+        "EXPO_PUBLIC_API_URL": "https://moneycheck-api.khab1304690.workers.dev",
+        "EXPO_PUBLIC_TEST_MODE": "false"
       },
       "android": {
         "buildType": "app-bundle"
