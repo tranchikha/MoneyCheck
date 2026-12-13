@@ -15,3 +15,7 @@ migrations_dir = "migrations"
 # [[r2_buckets]]
 # binding = "RECEIPTS"
 # bucket_name = "moneycheck-receipts"
+
+# Optional Cloudflare Workers AI binding for Pro receipt vision OCR
+# [ai]
+# binding = "AI"

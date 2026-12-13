@@ -1,6 +1,11 @@
+export interface WorkersAiBinding {
+  run: (model: string, input: Record<string, unknown>) => Promise<unknown>;
+}
+
 export interface Env {
   DB: D1Database;
   RECEIPTS?: R2Bucket;
+  AI?: WorkersAiBinding;
   JWT_SECRET: string;
   JWT_ISSUER?: string;
   GOOGLE_CLIENT_ID?: string;
