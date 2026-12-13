@@ -19,7 +19,7 @@
       "distribution": "internal",
       "env": {
         "EXPO_PUBLIC_API_URL": "https://moneycheck-api.khab1304690.workers.dev",
-        "EXPO_PUBLIC_TEST_MODE": "true"
+        "EXPO_PUBLIC_TEST_MODE": "false"
       },
       "android": {
         "buildType": "apk"

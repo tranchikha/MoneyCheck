@@ -6,7 +6,6 @@ import {
   type EntitlementState,
 } from '@moneycheck/shared';
 import { API_BASE_URL, refreshAccessToken, useAuthStore } from './auth';
-import { IS_TEST_MODE } from './testMode';
 
 const ENTITLEMENT_CACHE_KEY = 'moneycheck_entitlement_cache_v1';
 const TRIAL_META_KEY = 'moneycheck_trial_meta_v1';
@@ -33,7 +32,6 @@ interface EntitlementStore {
   startFreeTrial: () => Promise<EntitlementState>;
   dismissTrialPrompt: () => Promise<void>;
   shouldShowTrialPrompt: (nowMs?: number) => boolean;
-  setDevProOverride: (enabled: boolean) => Promise<void>;
   clearEntitlementCache: () => Promise<void>;
 }
 
@@ -59,7 +57,9 @@ export const useEntitlementStore = create<EntitlementStore>((set, get) => ({
       const raw = await SecureStore.getItemAsync(ENTITLEMENT_CACHE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as EntitlementState;
-        if (parsed && (parsed.tier === 'free' || parsed.tier === 'pro')) loadedState = parsed;
+        if (parsed && (parsed.tier === 'free' || parsed.tier === 'pro') && parsed.source !== 'dev_override') {
+          loadedState = parsed;
+        }
       }
       const rawMeta = await SecureStore.getItemAsync(TRIAL_META_KEY);
       if (rawMeta) trialMeta = { ...trialMeta, ...(JSON.parse(rawMeta) as Partial<TrialMeta>) };
@@ -79,10 +79,6 @@ export const useEntitlementStore = create<EntitlementStore>((set, get) => ({
     try {
       const current = get().state;
       const now = Date.now();
-      if (current.source === 'dev_override') {
-        set({ isRefreshing: false });
-        return current;
-      }
       let token = useAuthStore.getState().accessToken ?? (await refreshAccessToken());
       let next: EntitlementState | null = null;
       if (token) {
@@ -157,33 +153,6 @@ export const useEntitlementStore = create<EntitlementStore>((set, get) => ({
       return false;
     }
     return true;
-  },
-
-  setDevProOverride: async (enabled: boolean) => {
-    if (!IS_TEST_MODE) {
-      return;
-    }
-    const now = Date.now();
-    const next: EntitlementState = enabled
-      ? {
-          tier: 'pro',
-          planType: 'lifetime',
-          status: 'active',
-          expiresAt: null,
-          lastVerifiedAt: now,
-          source: 'dev_override',
-          promoLabel: 'Dev Pro Mode',
-        }
-      : createDefaultFreeEntitlement();
-
-    if (!enabled) {
-      await SecureStore.deleteItemAsync(TRIAL_META_KEY).catch(() => undefined);
-    }
-    await persistEntitlement(next);
-    set(enabled ? { state: next } : { state: next, trialUsed: false, trialPromptDismissedAt: null });
-    if (!enabled) {
-      void get().refreshEntitlement();
-    }
   },
 
   clearEntitlementCache: async () => {
