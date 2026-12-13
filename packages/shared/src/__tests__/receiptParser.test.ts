@@ -50,6 +50,8 @@ describe('parseReceiptOcrText', () => {
       .toBe('cat_exp_bills');
     expect(parseReceiptOcrText('NHÀ THUỐC LONG CHÂU\nTỔNG CỘNG 185.000đ', 'VND', '2026-03-15').suggestedCategoryId)
       .toBe('cat_exp_health');
+    expect(parseReceiptOcrText('KARAOKE THÁI ANH\n12/12/2026\nThành tiền: 410,667', 'VND', '2026-03-15'))
+      .toMatchObject({ amountMinor: 410667, occurredDate: '2026-12-12', suggestedCategoryId: 'cat_exp_entertainment', confidence: 'high' });
   });
 
   it('assigns medium confidence on fallback max amount and low on unparseable text', () => {

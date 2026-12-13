@@ -6,15 +6,17 @@ export const SECONDARY_VISION_MODEL = '@cf/meta/llama-4-scout-17b-16e-instruct';
 
 const VISION_PROMPT =
   'Read this Vietnamese/English receipt. Do NOT list line items. Return ONLY compact JSON (no markdown): ' +
-  '{"total":<integer final payable amount from Tong cong / Tien thanh toan / Total>,"currency":"VND",' +
-  '"date":"DD/MM/YYYY","merchant":"<shop/restaurant name at top of receipt>","category":"food|transport|bills|health|shopping"}.';
+  '{"total":<integer final payable amount from Tong cong / Thanh tien / Tien thanh toan / Total>,"currency":"VND",' +
+  '"date":"DD/MM/YYYY","merchant":"<venue/shop/restaurant name at top above HOA DON THANH TOAN, NOT HOA DON THANH TOAN>",' +
+  '"category":"food|transport|bills|health|shopping|entertainment (food for restaurants/cafes, entertainment for karaoke/cinema)"}.';
 
-const CAT_KEYWORD: Record<string, string> = {
-  food: 'restaurant food',
-  transport: 'grab taxi',
-  bills: 'utility internet',
-  health: 'pharmacy clinic',
-  shopping: 'store mart',
+const CAT_ID_MAP: Record<string, string> = {
+  food: 'cat_exp_food',
+  transport: 'cat_exp_transport',
+  bills: 'cat_exp_bills',
+  health: 'cat_exp_health',
+  shopping: 'cat_exp_shopping',
+  entertainment: 'cat_exp_entertainment',
 };
 
 export function normalizeDataUrl(input: string): { dataUrl: string; cleanBase64: string } | null {
@@ -35,21 +37,28 @@ function extractAiText(output: unknown): string {
     };
     const candidate = o.response ?? o.description ?? o.text ?? o.choices?.[0]?.message?.content;
     if (typeof candidate === 'string') return candidate.trim();
+    if (candidate && typeof candidate === 'object') return JSON.stringify(candidate);
   }
   return '';
 }
 
-function aiTextToStructuredRaw(text: string): string {
+function parseAiJsonDraft(
+  text: string,
+  currency: CurrencyCode,
+  today?: CivilDate,
+): { draft: ParsedReceiptDraft; rawText: string } {
   const jsonMatch = /\{[\s\S]*\}/.exec(text);
-  if (!jsonMatch) return text;
+  if (!jsonMatch) return { draft: parseReceiptOcrText(text, currency, today), rawText: text };
   try {
     const j = JSON.parse(jsonMatch[0]) as { merchant?: string; date?: string; category?: string; total?: number | string; currency?: string };
     const total = typeof j.total === 'number' ? String(Math.round(j.total)) : String(j.total ?? '').trim();
-    if (!total || total === '0') return text;
-    const catHint = CAT_KEYWORD[String(j.category ?? '').toLowerCase()] ?? '';
-    return [j.merchant ?? '', j.date ?? '', catHint, `TONG CONG: ${total} ${j.currency || 'VND'}`].filter(Boolean).join('\n');
+    if (!total || total === '0') return { draft: parseReceiptOcrText(text, currency, today), rawText: text };
+    const rawText = [j.merchant ?? '', j.date ?? '', `TONG CONG: ${total} ${j.currency || currency}`].filter(Boolean).join('\n');
+    const draft = parseReceiptOcrText(rawText, currency, today);
+    const mappedCat = CAT_ID_MAP[String(j.category ?? '').toLowerCase()];
+    return { draft: mappedCat ? { ...draft, suggestedCategoryId: mappedCat } : draft, rawText };
   } catch {
-    return text;
+    return { draft: parseReceiptOcrText(text, currency, today), rawText: text };
   }
 }
 
@@ -83,9 +92,9 @@ export async function runVisionReceiptOcr(
     try {
       const text = await callVisionModel(ai, model, norm.dataUrl);
       if (text) {
-        const structured = aiTextToStructuredRaw(text);
-        return { draft: parseReceiptOcrText(structured, currency, today), rawText: structured };
+        return parseAiJsonDraft(text, currency, today);
       }
+      errors.push(`${model}: empty`);
     } catch (e) {
       errors.push(`${model}: ${e instanceof Error ? e.message.slice(0, 90) : 'err'}`);
     }

@@ -94,5 +94,13 @@ describe('Smart config and OCR endpoints', () => {
     const scanOk = await app.request('/scan/receipt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }, envWithAi);
     expect(scanOk.status).toBe(200);
     expect(await scanOk.json()).toMatchObject({ merchant: 'PHUC LONG', amountMinor: 85000 });
+
+    const envWithObjAi: Env = {
+      ...env,
+      AI: { run: async () => ({ response: { total: 410667, currency: 'VND', date: '12/12/2026', merchant: 'KARAOKE THAI ANH', category: 'entertainment' } }) },
+    };
+    const objRes = await app.request('/scan/receipt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }, envWithObjAi);
+    expect(objRes.status).toBe(200);
+    expect(await objRes.json()).toMatchObject({ merchant: 'KARAOKE THAI ANH', amountMinor: 410667, occurredDate: '2026-12-12', suggestedCategoryId: 'cat_exp_entertainment' });
   });
 });

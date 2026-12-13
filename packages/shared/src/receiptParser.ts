@@ -11,7 +11,7 @@ export interface ParsedReceiptDraft {
   confidence: 'high' | 'medium' | 'low';
 }
 
-const TOTAL_RE = /(?:t[ổo]ng\s*(?:c[ộo]ng|ti[ềe]n|thanh\s*to[áa]n)|thanh\s*to[áa]n|ph[ảa]i\s*tr[ảa]|grand\s*total|amount\s*due|total\s*due|\btotal\b)/i;
+const TOTAL_RE = /(?:t[ổo]ng\s*(?:c[ộo]ng|ti[ềe]n|thanh\s*to[áa]n)|th[àa]nh\s*ti[ềe]n|thanh\s*to[áa]n|ph[ảa]i\s*tr[ảa]|grand\s*total|amount\s*due|total\s*due|\btotal\b)/i;
 const SUBTOTAL_RE = /sub\s*total|t[ạa]m\s*t[íi]nh/i;
 const SKIP_HEADER_RE = /^(?:h[óo]a\s*đ[ơo]n|phi[ếe]u\s*thanh\s*to[áa]n|bi[êe]n\s*lai|receipt|invoice|ng[àa]y|date|tel|sđt|mst|đ\/c|address)\b/i;
 const AMT_RE = /\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?/g;
@@ -21,6 +21,7 @@ const CATEGORY_RULES: readonly [RegExp, string][] = [
   [/(?:grab|xanh sm|taxi|petrolimex|pvoil|xăng|fuel|parking|gửi xe|vietjet|airline|vé xe)/i, 'cat_exp_transport'],
   [/(?:evn|điện lực|tiền điện|tiền nước|internet|vnpt|viettel|fpt telecom|mobifone|vinaphone|utility|electric)/i, 'cat_exp_bills'],
   [/(?:nhà thuốc|pharmacy|long châu|pharmacity|bệnh viện|hospital|clinic|phòng khám)/i, 'cat_exp_health'],
+  [/(?:karaoke|cinema|cgv|lotte cinema|galaxy|billiards|bi-a|bowling|pub|bar|entertainment|giải trí)/i, 'cat_exp_entertainment'],
   [/(?:winmart|vinmart|coopmart|bách hóa xanh|circle k|gs25|familymart|7-eleven|aeon|lotte|uniqlo|shopee|siêu thị|mart|store|mall)/i, 'cat_exp_shopping'],
 ];
 
