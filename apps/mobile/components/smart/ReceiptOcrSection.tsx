@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
-import { Alert, Pressable, Text, TextInput, View } from 'react-native';
+import { Alert, Image, Pressable, Text, TextInput, View } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { formatMoney, PRO_FEATURES, type ParsedReceiptDraft } from '@moneycheck/shared';
 import { createDraftTransaction } from '../../db';
+import { useEntitlement } from '../../hooks/useEntitlement';
+import { enqueueReceiptUpload, type ReceiptMimeType } from '../../services/mediaQueue';
 import { parseReceiptLocallyOrPro } from '../../services/smartInput';
 import { ProGate } from '../ProGate';
 
@@ -13,9 +16,29 @@ const SAMPLE_RECEIPT = 'HIGHLANDS COFFEE\n13/12/2026 08:30\nPhin Sua Da x1 39,00
 export function ReceiptOcrSection({ onDraftCreated }: { onDraftCreated: () => void }) {
   const router = useRouter();
   const qc = useQueryClient();
+  const { isEntitled: canBackupReceipt } = useEntitlement('r2_receipts');
   const [rawText, setRawText] = useState('');
   const [busy, setBusy] = useState(false);
+  const [receiptPhoto, setReceiptPhoto] = useState<{ uri: string; mimeType: ReceiptMimeType } | null>(null);
   const [result, setResult] = useState<{ draft: ParsedReceiptDraft; source: 'local' | 'pro_ai' } | null>(null);
+
+  const pickReceipt = async (source: 'camera' | 'gallery') => {
+    try {
+      const perm = source === 'camera'
+        ? await ImagePicker.requestCameraPermissionsAsync()
+        : await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) { Alert.alert('Permission Required', `Allow ${source} access to attach receipt photos.`); return; }
+      const picked = source === 'camera'
+        ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.7 })
+        : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
+      if (picked.canceled || !picked.assets?.[0]?.uri) return;
+      const asset = picked.assets[0];
+      const mimeType: ReceiptMimeType = asset.mimeType === 'image/webp' ? 'image/webp' : 'image/jpeg';
+      setReceiptPhoto({ uri: asset.uri, mimeType });
+    } catch (e) {
+      Alert.alert('Image Error', e instanceof Error ? e.message : 'Unable to capture receipt photo.');
+    }
+  };
 
   const runParse = async (useProAi: boolean) => {
     if (!rawText.trim()) { Alert.alert('Receipt Text Required', 'Paste OCR text or load the sample receipt.'); return; }
@@ -28,11 +51,14 @@ export function ReceiptOcrSection({ onDraftCreated }: { onDraftCreated: () => vo
   const saveDraft = async () => {
     if (!result || result.draft.amountMinor <= 0) { Alert.alert('No Amount Found', 'Could not detect a valid total amount.'); return; }
     const { draft } = result;
-    await createDraftTransaction({
+    const draftId = await createDraftTransaction({
       type: 'expense', amountMinor: draft.amountMinor, currency: draft.currency,
       categoryId: draft.suggestedCategoryId, occurredDate: draft.occurredDate,
       note: draft.merchant ? `[OCR] ${draft.merchant}` : '[OCR] Receipt',
     });
+    if (receiptPhoto && canBackupReceipt) {
+      await enqueueReceiptUpload({ id: `rcpt_${draftId}`, transactionId: draftId, localUri: receiptPhoto.uri, mimeType: receiptPhoto.mimeType }).catch(() => undefined);
+    }
     await qc.invalidateQueries({ queryKey: ['drafts'] });
     onDraftCreated();
   };
@@ -44,7 +70,25 @@ export function ReceiptOcrSection({ onDraftCreated }: { onDraftCreated: () => vo
           <Text className="text-sm font-bold text-slate-900">Receipt OCR Input</Text>
           <Pressable onPress={() => setRawText(SAMPLE_RECEIPT)}><Text className="text-xs font-semibold text-brand-700">Load Sample</Text></Pressable>
         </View>
-        <Text className="mt-0.5 text-xs text-slate-500">Paste receipt text (ready for ML Kit / Apple Vision camera bridge in Dev Build).</Text>
+        <Text className="mt-0.5 text-xs text-slate-500">Capture a receipt photo or paste OCR text to extract merchant, date & total.</Text>
+        <View className="mt-3 flex-row gap-2">
+          <Pressable disabled={busy} onPress={() => void pickReceipt('camera')} className="flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 py-2">
+            <Ionicons name="camera-outline" size={15} color="#0F766E" /><Text className="text-xs font-semibold text-slate-800">Camera</Text>
+          </Pressable>
+          <Pressable disabled={busy} onPress={() => void pickReceipt('gallery')} className="flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 py-2">
+            <Ionicons name="images-outline" size={15} color="#0F766E" /><Text className="text-xs font-semibold text-slate-800">Gallery</Text>
+          </Pressable>
+        </View>
+        {receiptPhoto ? (
+          <View className="mt-3 flex-row items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-2">
+            <Image source={{ uri: receiptPhoto.uri }} className="h-14 w-14 rounded-lg bg-slate-200" />
+            <View className="flex-1">
+              <Text className="text-xs font-semibold text-slate-900">Receipt attached</Text>
+              <Text className="text-[11px] text-slate-500">{canBackupReceipt ? 'Queued for Pro cloud backup on save' : 'Stored locally (Pro backs up to cloud)'}</Text>
+            </View>
+            <Pressable onPress={() => setReceiptPhoto(null)} hitSlop={8}><Ionicons name="close-circle" size={18} color="#94A3B8" /></Pressable>
+          </View>
+        ) : null}
         <TextInput value={rawText} onChangeText={setRawText} multiline numberOfLines={5} textAlignVertical="top" placeholder="Paste receipt OCR text here..." placeholderTextColor="#94A3B8" className="mt-3 min-h-[100px] rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-900" />
         <Pressable disabled={busy} onPress={() => void runParse(false)} className="mt-3 flex-row items-center justify-center gap-1.5 rounded-xl bg-brand-700 py-2.5">
           <Ionicons name="scan-outline" size={16} color="#FFF" /><Text className="text-xs font-semibold text-white">Parse On-Device (Free)</Text>
