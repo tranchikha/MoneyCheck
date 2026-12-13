@@ -61,28 +61,65 @@ function parsePositiveDecimal(raw: string): number | null {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 }
 
+function firstParam(v?: string | string[]): string | undefined {
+  return Array.isArray(v) ? v[0] : v;
+}
+
 export default function AddTransactionModal() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { t, locale } = useI18n();
-  const params = useLocalSearchParams<{ id?: string | string[] }>();
-  const editId = Array.isArray(params.id) ? params.id[0] : params.id;
+  const params = useLocalSearchParams<{
+    id?: string | string[];
+    type?: string | string[];
+    amountMinor?: string | string[];
+    currency?: string | string[];
+    categoryId?: string | string[];
+    occurredDate?: string | string[];
+    note?: string | string[];
+  }>();
+  const editId = firstParam(params.id);
   const isEditing = Boolean(editId);
 
   const todayDate = useMemo(() => toCivilDate(new Date()), []);
   const yesterdayDate = useMemo(() => getYesterdayCivilDate(), []);
 
-  const [txType, setTxType] = useState<DraftTxType>('expense');
-  const [expression, setExpression] = useState<string>('0');
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
+  const prefillType = firstParam(params.type);
+  const prefillCurrency = (firstParam(params.currency) ?? 'VND') as CurrencyCode;
+  const prefillAmountMinor = Number(firstParam(params.amountMinor) ?? '0');
+  const prefillDate = firstParam(params.occurredDate);
+  const initialType: DraftTxType =
+    prefillType === 'income' || prefillType === 'transfer' ? prefillType : 'expense';
+  const initialExpr =
+    !isEditing && Number.isFinite(prefillAmountMinor) && prefillAmountMinor > 0
+      ? String(fromMinorUnits(Math.round(prefillAmountMinor), prefillCurrency in CURRENCIES ? prefillCurrency : 'VND'))
+      : '0';
+
+  const [txType, setTxType] = useState<DraftTxType>(initialType);
+  const [expression, setExpression] = useState<string>(initialExpr);
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(
+    !isEditing ? (firstParam(params.categoryId) ?? null) : null,
+  );
   const [selectedWalletId, setSelectedWalletId] = useState<string | null>(null);
   const [selectedToWalletId, setSelectedToWalletId] = useState<string | null>(null);
   const [targetAmountInput, setTargetAmountInput] = useState<string>('');
-  const [occurredDate, setOccurredDate] = useState<CivilDate>(todayDate);
-  const [note, setNote] = useState<string>('');
+  const [occurredDate, setOccurredDate] = useState<CivilDate>(
+    !isEditing && prefillDate && isValidCivilDate(prefillDate) ? prefillDate : todayDate,
+  );
+  const [note, setNote] = useState<string>(!isEditing ? (firstParam(params.note) ?? '') : '');
   const [submitting, setSubmitting] = useState<boolean>(false);
 
   const hydratedEditRef = useRef<boolean>(false);
+
+  // Sync prefill params (e.g. from Receipt OCR -> Open Quick Add) even if modal instance is reused
+  useEffect(() => {
+    if (isEditing || !(Number.isFinite(prefillAmountMinor) && prefillAmountMinor > 0)) return;
+    setTxType(initialType);
+    setExpression(initialExpr);
+    if (firstParam(params.categoryId)) setSelectedCategoryId(firstParam(params.categoryId) ?? null);
+    if (prefillDate && isValidCivilDate(prefillDate)) setOccurredDate(prefillDate);
+    if (firstParam(params.note)) setNote(firstParam(params.note) ?? '');
+  }, [isEditing, initialType, initialExpr, prefillAmountMinor, prefillDate, params.categoryId, params.note]);
 
   const walletsQuery = useQuery({
     queryKey: ['wallets'],
@@ -132,14 +169,14 @@ export default function AddTransactionModal() {
     }
   }, [existingTxQuery.data, wallets]);
 
-  // Auto-select default source wallet when creating
+  // Auto-select default source wallet when creating (preferring prefill currency if provided)
   useEffect(() => {
-    const firstWallet = wallets[0];
+    const firstWallet = wallets.find((w) => w.currency === prefillCurrency) ?? wallets[0];
     if (!firstWallet) return;
     if (!selectedWalletId) {
       setSelectedWalletId(firstWallet.id);
     }
-  }, [wallets, selectedWalletId]);
+  }, [wallets, selectedWalletId, prefillCurrency]);
 
   // Auto-select a destination wallet when switching to transfer
   useEffect(() => {

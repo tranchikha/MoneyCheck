@@ -101,6 +101,22 @@ export function ReceiptOcrSection({ onDraftCreated }: { onDraftCreated: () => vo
     onDraftCreated();
   };
 
+  const openQuickAdd = () => {
+    if (!result || result.draft.amountMinor <= 0) return;
+    const { draft } = result;
+    router.push({
+      pathname: '/add-transaction',
+      params: {
+        type: 'expense',
+        amountMinor: String(draft.amountMinor),
+        currency: draft.currency,
+        categoryId: draft.suggestedCategoryId,
+        occurredDate: draft.occurredDate,
+        note: draft.merchant ? `[OCR] ${draft.merchant}` : '[OCR] Receipt',
+      },
+    });
+  };
+
   return (
     <View className="gap-4">
       <View className={`rounded-2xl border p-4 ${canUseOcr ? 'border-slate-200 bg-white' : 'border-slate-200 bg-slate-100 opacity-60'}`}>
@@ -150,7 +166,7 @@ export function ReceiptOcrSection({ onDraftCreated }: { onDraftCreated: () => vo
           <Text className="mt-0.5 text-sm font-semibold text-expense">{formatMoney(result.draft.amountMinor, result.draft.currency)} • {result.draft.occurredDate}</Text>
           <View className="mt-3 flex-row gap-2">
             <Pressable onPress={() => void saveDraft()} className="flex-1 items-center rounded-xl bg-brand-700 py-2.5"><Text className="text-xs font-semibold text-white">Save as Draft</Text></Pressable>
-            <Pressable onPress={() => router.push('/add-transaction')} className="flex-1 items-center rounded-xl border border-slate-200 bg-slate-50 py-2.5"><Text className="text-xs font-semibold text-slate-800">Open Quick Add</Text></Pressable>
+            <Pressable onPress={openQuickAdd} className="flex-1 items-center rounded-xl border border-slate-200 bg-slate-50 py-2.5"><Text className="text-xs font-semibold text-slate-800">Open Quick Add</Text></Pressable>
           </View>
         </View>
       ) : null}
