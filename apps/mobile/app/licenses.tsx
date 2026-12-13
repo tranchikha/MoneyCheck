@@ -4,12 +4,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import rawLicenses from '../assets/oss-licenses.json';
+import { useI18n } from '../hooks/useI18n';
 
 interface OssLicenseEntry { name: string; version: string; license: string; author?: string; homepage?: string }
 const LICENSES = rawLicenses as OssLicenseEntry[];
 
 export default function LicensesScreen() {
   const router = useRouter();
+  const { t } = useI18n();
   const [query, setQuery] = useState('');
 
   const filtered = useMemo(() => {
@@ -29,22 +31,22 @@ export default function LicensesScreen() {
           <Pressable onPress={() => router.back()} className="h-9 w-9 items-center justify-center rounded-full bg-slate-100">
             <Ionicons name="arrow-back" size={18} color="#334155" />
           </Pressable>
-          <Text className="text-lg font-bold text-slate-900">Open Source Licenses</Text>
+          <Text className="text-lg font-bold text-slate-900">{t('legal.openSourceLicenses')}</Text>
         </View>
         <Text className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">{filtered.length}</Text>
       </View>
 
       <View className="px-4 pt-3">
         <View className="rounded-2xl border border-brand-200 bg-brand-50 p-3">
-          <Text className="text-xs font-semibold text-brand-900">Commercial-Safe Open Source Policy</Text>
+          <Text className="text-xs font-semibold text-brand-900">{t('licenses.policyTitle')}</Text>
           <Text className="mt-0.5 text-xs text-brand-800">
-            MoneyCheck ships exclusively with permissive MIT, Apache-2.0, BSD, and ISC libraries. Zero GPL/AGPL/SSPL code.
+            {t('licenses.policyBody')}
           </Text>
         </View>
         <TextInput
           value={query}
           onChangeText={setQuery}
-          placeholder="Search packages or licenses (e.g. MIT, expo)..."
+          placeholder={t('licenses.searchPlaceholder')}
           className="mt-3 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900"
         />
       </View>

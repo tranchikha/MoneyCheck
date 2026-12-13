@@ -9,9 +9,11 @@ import { getAnalyticsSnapshot } from '../db';
 import { MonthlyBarChart } from '../components/charts/MonthlyBarChart';
 import { CategoryBreakdownList } from '../components/charts/CategoryBreakdownList';
 import { WalletDistributionCard } from '../components/charts/WalletDistributionCard';
+import { useI18n } from '../hooks/useI18n';
 
 export default function AnalyticsScreen() {
   const router = useRouter();
+  const { t, locale } = useI18n();
   const q = useQuery({ queryKey: ['analytics'], queryFn: () => getAnalyticsSnapshot() });
   const snap = q.data;
   const currency: CurrencyCode = snap?.reportingCurrency ?? 'VND';
@@ -26,8 +28,8 @@ export default function AnalyticsScreen() {
           <Ionicons name="arrow-back" size={22} color="#0F172A" />
         </Pressable>
         <View>
-          <Text className="text-lg font-bold text-slate-900">Visual Analytics</Text>
-          <Text className="text-xs text-slate-500">Cashflow, categories & wallets</Text>
+          <Text className="text-lg font-bold text-slate-900">{t('analytics.title')}</Text>
+          <Text className="text-xs text-slate-500">{t('analytics.subtitle')}</Text>
         </View>
       </View>
 
@@ -42,21 +44,21 @@ export default function AnalyticsScreen() {
         >
           <View className="mb-4 flex-row gap-2.5">
             <View className="flex-1 rounded-2xl border border-slate-200 bg-white p-3">
-              <Text className="text-[11px] text-slate-500">Income</Text>
+              <Text className="text-[11px] text-slate-500">{t('dashboard.income')}</Text>
               <Text className="mt-1 text-sm font-bold text-emerald-600" numberOfLines={1}>
-                {formatMoney(income, currency)}
+                {formatMoney(income, currency, locale)}
               </Text>
             </View>
             <View className="flex-1 rounded-2xl border border-slate-200 bg-white p-3">
-              <Text className="text-[11px] text-slate-500">Expense</Text>
+              <Text className="text-[11px] text-slate-500">{t('dashboard.expense')}</Text>
               <Text className="mt-1 text-sm font-bold text-rose-600" numberOfLines={1}>
-                {formatMoney(expense, currency)}
+                {formatMoney(expense, currency, locale)}
               </Text>
             </View>
             <View className="flex-1 rounded-2xl border border-slate-200 bg-white p-3">
-              <Text className="text-[11px] text-slate-500">Net</Text>
+              <Text className="text-[11px] text-slate-500">{t('analytics.net')}</Text>
               <Text className={`mt-1 text-sm font-bold ${net < 0 ? 'text-rose-600' : 'text-slate-900'}`} numberOfLines={1}>
-                {formatMoney(net, currency)}
+                {formatMoney(net, currency, locale)}
               </Text>
             </View>
           </View>
