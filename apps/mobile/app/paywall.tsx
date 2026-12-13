@@ -31,7 +31,8 @@ const PLAN_OPTIONS: PlanOption[] = [
     id: 'monthly',
     title: 'Monthly',
     price: '$2.99 / mo',
-    subtitle: 'Flexible monthly billing, cancel anytime',
+    subtitle: '3-day free trial, then $2.99/mo. Cancel anytime.',
+    badge: '3 Days Free',
   },
   {
     id: 'yearly',
@@ -61,7 +62,7 @@ export default function PaywallModal() {
   const router = useRouter();
   const params = useLocalSearchParams<{ feature?: string }>();
   const { isPro, isRefreshing, restorePurchases } = useEntitlement();
-  const [selectedPlan, setSelectedPlan] = useState<PlanId>('yearly');
+  const [selectedPlan, setSelectedPlan] = useState<PlanId>('monthly');
   const [syncingServer, setSyncingServer] = useState(false);
 
   const highlightedFeature =
@@ -69,7 +70,15 @@ export default function PaywallModal() {
       ? PRO_FEATURES[params.feature as ProFeatureKey]
       : null;
 
-  const handleSubscribe = () => {
+  const handleSubscribe = async () => {
+    if (selectedPlan === 'monthly' && !useEntitlementStore.getState().trialUsed) {
+      await useEntitlementStore.getState().startFreeTrial();
+      Alert.alert(
+        '3-Day Free Trial Started',
+        'MoneyCheck Pro is unlocked free for 3 days! In production, App Store / Google Play auto-renews at $2.99/mo after 3 days unless cancelled.',
+      );
+      return;
+    }
     const plan = PLAN_OPTIONS.find((p) => p.id === selectedPlan);
     Alert.alert(
       'Store Billing Ready',
@@ -206,14 +215,18 @@ export default function PaywallModal() {
 
         {/* Subscribe CTA */}
         <Pressable
-          onPress={handleSubscribe}
+          onPress={() => void handleSubscribe()}
           disabled={isPro}
           className={`mt-6 items-center justify-center rounded-2xl py-4 ${
             isPro ? 'bg-slate-300' : 'bg-brand-700 active:bg-brand-800'
           }`}
         >
           <Text className="text-base font-semibold text-white">
-            {isPro ? 'Pro Already Active' : 'Continue'}
+            {isPro
+              ? 'Pro Already Active'
+              : selectedPlan === 'monthly'
+                ? 'Start 3-Day Free Trial ($2.99/mo after)'
+                : 'Continue'}
           </Text>
         </Pressable>
 

@@ -24,6 +24,7 @@ import {
 } from '../../db';
 import { useEntitlement } from '../../hooks/useEntitlement';
 import { resolveIoniconName } from '../../components/iconMap';
+import { ProTrialModal } from '../../components/ProTrialModal';
 
 export default function OverviewScreen() {
   const router = useRouter();
@@ -434,6 +435,7 @@ export default function OverviewScreen() {
           )}
         </View>
       </ScrollView>
+      <ProTrialModal />
     </SafeAreaView>
   );
 }
