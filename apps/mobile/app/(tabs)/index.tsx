@@ -23,6 +23,7 @@ import {
   listWallets,
 } from '../../db';
 import { useEntitlement } from '../../hooks/useEntitlement';
+import { useI18n } from '../../hooks/useI18n';
 import { resolveIoniconName } from '../../components/iconMap';
 import { ProTrialModal } from '../../components/ProTrialModal';
 
@@ -32,6 +33,7 @@ export default function OverviewScreen() {
   const [hideBalances, setHideBalances] = useState(false);
   const [applyingTemplateId, setApplyingTemplateId] = useState<string | null>(null);
   const { isPro, openPaywall } = useEntitlement();
+  const { t, locale } = useI18n();
 
   const summaryQuery = useQuery({
     queryKey: ['dashboard'],
@@ -106,7 +108,7 @@ export default function OverviewScreen() {
   };
 
   const maskOrFormat = (amountMinor: number, currency: CurrencyCode = reportingCurrency) =>
-    hideBalances ? '••••••' : formatMoney(amountMinor, currency);
+    hideBalances ? '••••••' : formatMoney(amountMinor, currency, locale);
 
   const recentTransactions = summary?.recentTransactions ?? [];
 
@@ -128,7 +130,7 @@ export default function OverviewScreen() {
             <Text className="text-xs font-medium uppercase tracking-wider text-slate-500">
               MoneyCheck
             </Text>
-            <Text className="text-2xl font-bold text-slate-900">Overview</Text>
+            <Text className="text-2xl font-bold text-slate-900">{t('tabs.home')}</Text>
           </View>
           <View className="flex-row items-center gap-2">
             <Pressable
@@ -154,7 +156,7 @@ export default function OverviewScreen() {
                   isPro ? 'text-brand-800' : 'text-amber-800'
                 }`}
               >
-                {isPro ? 'Pro Active' : 'Buy Pro'}
+                {isPro ? t('dashboard.proActive') : t('dashboard.buyPro')}
               </Text>
             </Pressable>
           </View>
@@ -164,13 +166,13 @@ export default function OverviewScreen() {
         <View className="rounded-3xl bg-brand-700 p-5 shadow-sm">
           <View className="flex-row items-center justify-between">
             <Text className="text-sm font-medium text-brand-100">
-              Total Net Balance
+              {t('dashboard.netWorth')}
             </Text>
             <Pressable
               onPress={() => setHideBalances((prev) => !prev)}
               hitSlop={10}
               className="rounded-full bg-brand-800/70 p-2"
-              accessibilityLabel={hideBalances ? 'Show balance' : 'Hide balance'}
+              accessibilityLabel={hideBalances ? t('dashboard.showBalances') : t('dashboard.hideBalances')}
             >
               <Ionicons
                 name={hideBalances ? 'eye-off-outline' : 'eye-outline'}
@@ -189,7 +191,7 @@ export default function OverviewScreen() {
               {summary
                 ? hideBalances
                   ? '••••••••'
-                  : formatMoney(summary.totalBalanceMinor, reportingCurrency)
+                  : formatMoney(summary.totalBalanceMinor, reportingCurrency, locale)
                 : '—'}
             </Text>
           )}
@@ -199,7 +201,7 @@ export default function OverviewScreen() {
               onPress={() => router.push('/wallets')}
               className="flex-1 rounded-2xl bg-brand-800/60 px-3.5 py-2.5 active:bg-brand-800"
             >
-              <Text className="text-xs text-brand-200">Active Wallets</Text>
+              <Text className="text-xs text-brand-200">{t('dashboard.activeWallets')}</Text>
               <Text className="mt-0.5 text-base font-bold text-white">
                 {summary?.walletCount ?? 0}
               </Text>
@@ -208,7 +210,7 @@ export default function OverviewScreen() {
               onPress={() => router.push('/(tabs)/transactions')}
               className="flex-1 rounded-2xl bg-brand-800/60 px-3.5 py-2.5 active:bg-brand-800"
             >
-              <Text className="text-xs text-brand-200">Transactions</Text>
+              <Text className="text-xs text-brand-200">{t('dashboard.transactionsCount')}</Text>
               <Text className="mt-0.5 text-base font-bold text-white">
                 {summary?.transactionCount ?? 0}
               </Text>
@@ -221,7 +223,7 @@ export default function OverviewScreen() {
           <View className="flex-1 rounded-2xl border border-slate-200 bg-white p-4">
             <View className="flex-row items-center gap-1.5">
               <Ionicons name="arrow-down-circle" size={18} color="#16A34A" />
-              <Text className="text-xs font-medium text-slate-500">This Month In</Text>
+              <Text className="text-xs font-medium text-slate-500">{t('dashboard.thisMonthIn')}</Text>
             </View>
             <Text
               className="mt-2 text-lg font-bold text-income"
@@ -235,7 +237,7 @@ export default function OverviewScreen() {
           <View className="flex-1 rounded-2xl border border-slate-200 bg-white p-4">
             <View className="flex-row items-center gap-1.5">
               <Ionicons name="arrow-up-circle" size={18} color="#DC2626" />
-              <Text className="text-xs font-medium text-slate-500">This Month Out</Text>
+              <Text className="text-xs font-medium text-slate-500">{t('dashboard.thisMonthOut')}</Text>
             </View>
             <Text
               className="mt-2 text-lg font-bold text-expense"
@@ -254,14 +256,14 @@ export default function OverviewScreen() {
               <View className="flex-row items-center gap-1.5">
                 <Ionicons name="shield-checkmark" size={16} color="#059669" />
                 <Text className="text-xs font-semibold uppercase tracking-wider text-emerald-800">
-                  Safe to Spend Today
+                  {t('dashboard.safeToSpend')}
                 </Text>
               </View>
               <Text className="mt-1.5 text-2xl font-bold text-emerald-950">
                 {summary ? maskOrFormat(summary.safeToSpendTodayMinor) : '—'}
               </Text>
               <Text className="mt-0.5 text-xs text-emerald-700">
-                Daily allowance based on your remaining cycle balance
+                {t('dashboard.safeToSpendHint')}
               </Text>
             </View>
             <View className="h-11 w-11 items-center justify-center rounded-2xl bg-emerald-100">
@@ -274,8 +276,8 @@ export default function OverviewScreen() {
         {templates.length > 0 ? (
           <View className="mt-5">
             <View className="mb-2.5 flex-row items-center justify-between">
-              <Text className="text-sm font-bold text-slate-900">Quick Templates</Text>
-              <Text className="text-xs text-slate-500">Tap to log instantly</Text>
+              <Text className="text-sm font-bold text-slate-900">{t('dashboard.quickTemplates')}</Text>
+              <Text className="text-xs text-slate-500">{t('dashboard.tapToLog')}</Text>
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               <View className="flex-row gap-2.5">
@@ -336,14 +338,14 @@ export default function OverviewScreen() {
         <View className="mt-5 rounded-2xl border border-slate-200 bg-white">
           <View className="flex-row items-center justify-between border-b border-slate-100 px-4 py-3.5">
             <Text className="text-base font-bold text-slate-900">
-              Recent Transactions
+              {t('dashboard.recentTransactions')}
             </Text>
             <Pressable
               onPress={() => router.push('/(tabs)/transactions')}
               hitSlop={8}
               className="flex-row items-center gap-0.5"
             >
-              <Text className="text-xs font-semibold text-brand-700">See all</Text>
+              <Text className="text-xs font-semibold text-brand-700">{t('dashboard.seeAll')}</Text>
               <Ionicons name="chevron-forward" size={14} color="#0F766E" />
             </Pressable>
           </View>
@@ -354,7 +356,7 @@ export default function OverviewScreen() {
                 <Ionicons name="receipt-outline" size={24} color="#0F766E" />
               </View>
               <Text className="mt-3 text-sm font-semibold text-slate-900">
-                No transactions yet
+                {t('dashboard.noTransactions')}
               </Text>
               <Text className="mt-1 text-center text-xs text-slate-500">
                 Tap + below or use Quick Add to record your first entry.
@@ -363,7 +365,7 @@ export default function OverviewScreen() {
                 onPress={() => router.push('/add-transaction')}
                 className="mt-4 rounded-xl bg-brand-700 px-4 py-2.5 active:bg-brand-800"
               >
-                <Text className="text-xs font-semibold text-white">Quick Add</Text>
+                <Text className="text-xs font-semibold text-white">{t('dashboard.quickAdd')}</Text>
               </Pressable>
             </View>
           ) : (
@@ -426,7 +428,7 @@ export default function OverviewScreen() {
                     <Text className={`text-sm font-bold ${amountColor}`}>
                       {hideBalances
                         ? '••••'
-                        : `${sign}${formatMoney(Math.abs(tx.amountMinor), txCurrency)}`}
+                        : `${sign}${formatMoney(Math.abs(tx.amountMinor), txCurrency, locale)}`}
                     </Text>
                   </Pressable>
                 </View>
