@@ -16,7 +16,7 @@ This file tracks **every external library, SDK, icon pack, font, and borrowed so
 
 ## 2. Tracked Dependencies & Sources
 
-> **Last Audited:** 2026-12-13 (`pnpm run license:check` — **755** production entries checked, **0** blocked).
+> **Last Audited:** 2026-12-13 (`pnpm run license:check` — **758** production entries checked, **0** blocked).
 
 ### Direct Dependencies
 | Package / Source | Workspace | Version | License (SPDX) | Commercial OK? | Attribution / Notes | Status |
@@ -31,7 +31,9 @@ This file tracks **every external library, SDK, icon pack, font, and borrowed so
 | `expo` | `apps/mobile` | `52.0.49` | `MIT` | Yes | Expo SDK runtime | Approved |
 | `expo-constants` | `apps/mobile` | `17.0.8` | `MIT` | Yes | App metadata constants | Approved |
 | `expo-file-system` | `apps/mobile` | `18.0.12` | `MIT` | Yes | Pre-migration SQLite snapshot backups | Approved |
+| `expo-image-picker` | `apps/mobile` | `16.0.6` | `MIT` | Yes | Camera & gallery receipt photo capture | Approved |
 | `expo-linking` | `apps/mobile` | `7.0.5` | `MIT` | Yes | Deep links (`moneycheck://`) | Approved |
+| `expo-local-authentication` | `apps/mobile` | `15.0.2` | `MIT` | Yes | Biometric FaceID / Fingerprint app lock | Approved |
 | `expo-router` | `apps/mobile` | `4.0.22` | `MIT` | Yes | File-based navigation | Approved |
 | `expo-secure-store` | `apps/mobile` | `14.0.1` | `MIT` | Yes | OS Keychain/Keystore secure storage | Approved |
 | `expo-sqlite` | `apps/mobile` | `15.1.4` | `MIT` | Yes | Local offline SQLite engine | Approved |

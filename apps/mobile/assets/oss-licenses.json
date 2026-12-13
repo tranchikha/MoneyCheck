@@ -2718,6 +2718,20 @@
     "homepage": "https://docs.expo.dev/versions/latest/sdk/font/"
   },
   {
+    "name": "expo-image-loader",
+    "version": "5.0.0",
+    "license": "MIT",
+    "author": "650 Industries, Inc.",
+    "homepage": "https://github.com/expo/expo/tree/main/packages/expo-image-loader"
+  },
+  {
+    "name": "expo-image-picker",
+    "version": "16.0.6",
+    "license": "MIT",
+    "author": "650 Industries, Inc.",
+    "homepage": "https://docs.expo.dev/versions/latest/sdk/imagepicker/"
+  },
+  {
     "name": "expo-keep-awake",
     "version": "14.0.3",
     "license": "MIT",
@@ -2730,6 +2744,13 @@
     "license": "MIT",
     "author": "650 Industries, Inc.",
     "homepage": "https://docs.expo.dev/versions/latest/sdk/linking"
+  },
+  {
+    "name": "expo-local-authentication",
+    "version": "15.0.2",
+    "license": "MIT",
+    "author": "650 Industries, Inc.",
+    "homepage": "https://docs.expo.dev/versions/latest/sdk/local-authentication/"
   },
   {
     "name": "expo-modules-autolinking",
