@@ -2,10 +2,18 @@ import * as SecureStore from 'expo-secure-store';
 import { create } from 'zustand';
 import {
   FREE_ENTITLEMENT_STATE,
+  PRO_TRIAL_DURATION_MS,
   type EntitlementState,
 } from '@moneycheck/shared';
 
 const ENTITLEMENT_CACHE_KEY = 'moneycheck_entitlement_cache_v1';
+const TRIAL_META_KEY = 'moneycheck_trial_meta_v1';
+const TRIAL_PROMPT_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
+
+interface TrialMeta {
+  trialUsed: boolean;
+  dismissedAt: number | null;
+}
 
 export function createDefaultFreeEntitlement(): EntitlementState {
   return { ...FREE_ENTITLEMENT_STATE };
@@ -15,9 +23,14 @@ interface EntitlementStore {
   state: EntitlementState;
   hydrated: boolean;
   isRefreshing: boolean;
+  trialUsed: boolean;
+  trialPromptDismissedAt: number | null;
   hydrate: () => Promise<void>;
   refreshEntitlement: () => Promise<EntitlementState>;
   restorePurchases: () => Promise<EntitlementState>;
+  startFreeTrial: () => Promise<EntitlementState>;
+  dismissTrialPrompt: () => Promise<void>;
+  shouldShowTrialPrompt: (nowMs?: number) => boolean;
   setDevProOverride: (enabled: boolean) => Promise<void>;
   clearEntitlementCache: () => Promise<void>;
 }
@@ -34,21 +47,29 @@ export const useEntitlementStore = create<EntitlementStore>((set, get) => ({
   state: createDefaultFreeEntitlement(),
   hydrated: false,
   isRefreshing: false,
+  trialUsed: false,
+  trialPromptDismissedAt: null,
 
   hydrate: async () => {
+    let loadedState = createDefaultFreeEntitlement();
+    let trialMeta: TrialMeta = { trialUsed: false, dismissedAt: null };
     try {
       const raw = await SecureStore.getItemAsync(ENTITLEMENT_CACHE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as EntitlementState;
-        if (parsed && (parsed.tier === 'free' || parsed.tier === 'pro')) {
-          set({ state: parsed, hydrated: true });
-          return;
-        }
+        if (parsed && (parsed.tier === 'free' || parsed.tier === 'pro')) loadedState = parsed;
       }
+      const rawMeta = await SecureStore.getItemAsync(TRIAL_META_KEY);
+      if (rawMeta) trialMeta = { ...trialMeta, ...(JSON.parse(rawMeta) as Partial<TrialMeta>) };
     } catch {
-      // Fallback to free tier if cache cannot be read
+      // Fallback to defaults if SecureStore is unavailable
     }
-    set({ state: createDefaultFreeEntitlement(), hydrated: true });
+    set({
+      state: loadedState,
+      trialUsed: trialMeta.trialUsed,
+      trialPromptDismissedAt: trialMeta.dismissedAt,
+      hydrated: true,
+    });
   },
 
   refreshEntitlement: async () => {
@@ -80,6 +101,38 @@ export const useEntitlementStore = create<EntitlementStore>((set, get) => ({
   restorePurchases: async () => {
     // Phase 7 will call Purchases.restorePurchases() via RevenueCat
     return get().refreshEntitlement();
+  },
+
+  startFreeTrial: async () => {
+    const now = Date.now();
+    const next: EntitlementState = {
+      tier: 'pro',
+      planType: 'monthly',
+      status: 'trialing',
+      expiresAt: now + PRO_TRIAL_DURATION_MS,
+      lastVerifiedAt: now,
+    };
+    const meta: TrialMeta = { trialUsed: true, dismissedAt: now };
+    await persistEntitlement(next);
+    await SecureStore.setItemAsync(TRIAL_META_KEY, JSON.stringify(meta)).catch(() => undefined);
+    set({ state: next, trialUsed: true, trialPromptDismissedAt: now });
+    return next;
+  },
+
+  dismissTrialPrompt: async () => {
+    const now = Date.now();
+    const meta: TrialMeta = { trialUsed: get().trialUsed, dismissedAt: now };
+    await SecureStore.setItemAsync(TRIAL_META_KEY, JSON.stringify(meta)).catch(() => undefined);
+    set({ trialPromptDismissedAt: now });
+  },
+
+  shouldShowTrialPrompt: (nowMs = Date.now()) => {
+    const { hydrated, state, trialUsed, trialPromptDismissedAt } = get();
+    if (!hydrated || trialUsed || state.tier === 'pro') return false;
+    if (trialPromptDismissedAt !== null && nowMs - trialPromptDismissedAt < TRIAL_PROMPT_COOLDOWN_MS) {
+      return false;
+    }
+    return true;
   },
 
   setDevProOverride: async (enabled: boolean) => {
