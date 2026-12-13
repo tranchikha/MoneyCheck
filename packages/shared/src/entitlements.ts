@@ -77,6 +77,8 @@ export const PRO_MONTHLY_PRICE_USD = 2.99;
 export const FREE_MAX_BUDGETS = 3;
 export const FREE_MAX_GOALS = 2;
 
+export type EntitlementSource = 'store' | 'vip_grant' | 'promo_event' | 'trial' | 'dev_override' | 'free';
+
 export interface EntitlementState {
   tier: EntitlementTier;
   planType: EntitlementPlanType;
@@ -85,6 +87,10 @@ export interface EntitlementState {
   expiresAt: number | null;
   /** Epoch milliseconds of the last successful server/store verification. */
   lastVerifiedAt: number | null;
+  /** Optional provenance distinguishing paid store IAPs from VIP grants, timed promos, or trials. */
+  source?: EntitlementSource;
+  /** Optional display label for active event promos or VIP grants. */
+  promoLabel?: string | null;
 }
 
 export const FREE_ENTITLEMENT_STATE: EntitlementState = {

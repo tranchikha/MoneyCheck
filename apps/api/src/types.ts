@@ -13,6 +13,10 @@ export interface Env {
   REVENUECAT_WEBHOOK_SECRET?: string;
   RESEND_API_KEY?: string;
   RESEND_FROM_EMAIL?: string;
+  VIP_PRO_EMAILS?: string;
+  PROMO_PRO_ENABLED?: string;
+  PROMO_PRO_UNTIL?: string;
+  PROMO_PRO_LABEL?: string;
 }
 
 export interface AppVariables {
