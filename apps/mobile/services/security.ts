@@ -1,3 +1,4 @@
+import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
 import { create } from 'zustand';
 
@@ -71,3 +72,29 @@ export const disableLock = () => useSecurityStore.getState().disableLock();
 export const verifyPin = (pin: string) => useSecurityStore.getState().verifyPin(pin);
 export const lockApp = () => useSecurityStore.getState().lockApp();
 export const togglePrivacyBlur = (enabled?: boolean) => useSecurityStore.getState().togglePrivacyBlur(enabled);
+
+export async function isBiometricAvailable(): Promise<boolean> {
+  try {
+    return (await LocalAuthentication.hasHardwareAsync()) && (await LocalAuthentication.isEnrolledAsync());
+  } catch {
+    return false;
+  }
+}
+
+export async function authenticateWithBiometrics(promptMessage = 'Unlock MoneyCheck'): Promise<boolean> {
+  try {
+    if (!(await isBiometricAvailable())) return false;
+    const result = await LocalAuthentication.authenticateAsync({
+      promptMessage,
+      fallbackLabel: 'Use PIN',
+      disableDeviceFallback: true,
+    });
+    if (result.success) {
+      useSecurityStore.setState({ isLocked: false });
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
