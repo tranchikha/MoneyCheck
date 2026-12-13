@@ -2,7 +2,7 @@ import * as SecureStore from 'expo-secure-store';
 import type { SQLiteBindValue } from 'expo-sqlite';
 import { MAX_SYNC_BATCH_SIZE, SYNC_PUSH_ORDER, stripLocalOnlyFields, type SyncMutation, type SyncPullResponse, type SyncTableName } from '@moneycheck/shared';
 import { LOCAL_USER_ID, initDatabase, sqlite } from '../db';
-import { API_BASE_URL, refreshAccessToken, useAuthStore } from './auth';
+import { API_BASE_URL, activateServerTrial, refreshAccessToken, useAuthStore } from './auth';
 
 const CURSOR_KEY = 'moneycheck_sync_cursor_v1';
 const LAST_SYNC_KEY = 'moneycheck_last_synced_at_v1';
@@ -11,6 +11,16 @@ const SAFE_COL = /^[a-z0-9_]+$/;
 
 export async function getLastSyncedAt(): Promise<number | null> {
   try { const v = await SecureStore.getItemAsync(LAST_SYNC_KEY); return v ? Number(v) : null; } catch { return null; }
+}
+
+export async function getPendingSyncCount(): Promise<number> {
+  await initDatabase();
+  let total = 0;
+  for (const table of SYNC_PUSH_ORDER) {
+    const row = await sqlite.getFirstAsync<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table} WHERE sync_status = 'pending'`);
+    total += Number(row?.n ?? 0);
+  }
+  return total;
 }
 
 export async function upgradeGuestToUser(userId: string): Promise<void> {
@@ -28,6 +38,7 @@ async function authFetch(path: string, init: RequestInit): Promise<Response> {
   const send = (t: string) => fetch(`${API_BASE_URL}${path}`, { ...init, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}`, ...(init.headers ?? {}) } });
   let res = await send(token);
   if (res.status === 401) { token = await refreshAccessToken(); if (!token) throw new Error('Session expired'); res = await send(token); }
+  if (res.status === 403 && (await activateServerTrial())) { res = await send(token); }
   if (!res.ok) throw new Error(`Sync ${path} failed (${res.status})`);
   return res;
 }

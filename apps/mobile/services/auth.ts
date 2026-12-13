@@ -5,8 +5,9 @@ export const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://moneyche
 const AUTH_KEY = 'moneycheck_auth_session_v1';
 
 export type OidcProvider = 'google' | 'apple';
-export interface AuthSession { userId: string | null; accessToken: string | null; refreshToken: string | null; provider: OidcProvider | null; isGuest: boolean; }
-const GUEST: AuthSession = { userId: null, accessToken: null, refreshToken: null, provider: null, isGuest: true };
+export type AuthProvider = OidcProvider | 'email';
+export interface AuthSession { userId: string | null; email?: string | null; accessToken: string | null; refreshToken: string | null; provider: AuthProvider | null; isGuest: boolean; }
+const GUEST: AuthSession = { userId: null, email: null, accessToken: null, refreshToken: null, provider: null, isGuest: true };
 type AuthStore = AuthSession & { hydrated: boolean; setSession: (s: AuthSession) => Promise<void>; clearSession: () => Promise<void> };
 
 async function saveSecure(session: AuthSession | null): Promise<void> {
@@ -25,7 +26,7 @@ export async function hydrateAuth(): Promise<AuthSession> {
     const raw = await SecureStore.getItemAsync(AUTH_KEY);
     const p = raw ? (JSON.parse(raw) as Partial<AuthSession>) : null;
     if (p?.userId && p.accessToken) {
-      const s: AuthSession = { userId: p.userId, accessToken: p.accessToken, refreshToken: p.refreshToken ?? null, provider: p.provider ?? null, isGuest: false };
+      const s: AuthSession = { userId: p.userId, email: p.email ?? null, accessToken: p.accessToken, refreshToken: p.refreshToken ?? null, provider: p.provider ?? null, isGuest: false };
       useAuthStore.setState({ ...s, hydrated: true });
       return s;
     }
@@ -42,17 +43,37 @@ async function postJson<T>(path: string, body: Record<string, unknown>): Promise
 
 export async function signInWithOidc(provider: OidcProvider, idToken: string): Promise<AuthSession> {
   const data = await postJson<{ userId: string; accessToken: string; refreshToken: string }>('/auth/oidc', { provider, idToken });
-  const next: AuthSession = { ...data, provider, isGuest: false };
+  const next: AuthSession = { ...data, email: null, provider, isGuest: false };
   await useAuthStore.getState().setSession(next);
   return next;
 }
 
+export async function signInWithEmail(mode: 'login' | 'register', email: string, password: string): Promise<AuthSession> {
+  const data = await postJson<{ userId: string; email: string; accessToken: string; refreshToken: string }>(
+    mode === 'register' ? '/auth/register' : '/auth/login',
+    { email: email.trim(), password },
+  );
+  const next: AuthSession = { ...data, provider: 'email', isGuest: false };
+  await useAuthStore.getState().setSession(next);
+  return next;
+}
+
+export async function activateServerTrial(): Promise<boolean> {
+  const token = useAuthStore.getState().accessToken ?? (await refreshAccessToken());
+  if (!token) return false;
+  const res = await fetch(`${API_BASE_URL}/billing/start-trial`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return res.ok;
+}
+
 export async function refreshAccessToken(): Promise<string | null> {
-  const { refreshToken, userId, provider, setSession, clearSession } = useAuthStore.getState();
+  const { refreshToken, userId, email, provider, setSession, clearSession } = useAuthStore.getState();
   if (!refreshToken) return null;
   try {
     const data = await postJson<{ accessToken: string; refreshToken: string }>('/auth/refresh', { refreshToken });
-    await setSession({ userId, ...data, provider, isGuest: false });
+    await setSession({ userId, email, ...data, provider, isGuest: false });
     return data.accessToken;
   } catch { await clearSession(); return null; }
 }

@@ -1,3 +1,4 @@
+import { Share } from 'react-native';
 import * as FileSystem from 'expo-file-system';
 import type { SQLiteBindValue } from 'expo-sqlite';
 import { ExportBackupSchema, SYNC_PUSH_ORDER, toCivilDate } from '@moneycheck/shared';
@@ -68,4 +69,34 @@ export async function importBackupJson(rawJson: string): Promise<{ imported: num
     }
   });
   return { imported, skipped };
+}
+
+export interface LocalBackupFile {
+  name: string;
+  fileUri: string;
+}
+
+export async function listLocalBackups(): Promise<LocalBackupFile[]> {
+  try {
+    const dir = ensureExportDir();
+    const names = await FileSystem.readDirectoryAsync(dir);
+    return names
+      .filter((n) => n.startsWith('moneycheck-backup-') && n.endsWith('.json'))
+      .sort()
+      .reverse()
+      .slice(0, 5)
+      .map((name) => ({ name, fileUri: `${dir}${name}` }));
+  } catch {
+    return [];
+  }
+}
+
+export async function restoreLocalBackupFile(fileUri: string): Promise<{ imported: number; skipped: number }> {
+  const raw = await FileSystem.readAsStringAsync(fileUri);
+  return importBackupJson(raw);
+}
+
+export async function shareBackupContent(fileUri: string, title: string): Promise<void> {
+  const content = await FileSystem.readAsStringAsync(fileUri);
+  await Share.share({ title, message: content.slice(0, 50_000) });
 }
