@@ -162,4 +162,12 @@ export const EN_MESSAGES: Record<keyof typeof VI_MESSAGES, string> = {
   'licenses.policyTitle': 'Commercial-Safe Open Source Policy',
   'licenses.policyBody': 'MoneyCheck ships exclusively with permissive MIT, Apache-2.0, BSD, and ISC libraries. Zero GPL/AGPL/SSPL code.',
   'licenses.searchPlaceholder': 'Search packages or licenses (e.g. MIT, expo)...',
+  'ocr.title': 'AI Receipt Scanner',
+  'ocr.subtitle': 'Capture a receipt photo or paste OCR text to extract merchant, date & total.',
+  'ocr.proLockedHint': 'Receipt scanning is a Pro feature. Start your 3-day free trial to unlock Camera & Gallery OCR.',
+  'ocr.camera': 'Camera',
+  'ocr.gallery': 'Gallery',
+  'ocr.parseAi': 'Scan & Parse Receipt (AI)',
+  'ocr.scanning': 'Scanning Receipt...',
+  'ocr.unlockPro': 'Unlock with Pro (3-Day Free Trial)',
 };

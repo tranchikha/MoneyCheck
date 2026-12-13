@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { formatMoney, PRO_FEATURES, type ParsedReceiptDraft } from '@moneycheck/shared';
 import { createDraftTransaction } from '../../db';
 import { useEntitlement } from '../../hooks/useEntitlement';
+import { useI18n } from '../../hooks/useI18n';
 import { enqueueReceiptUpload, type ReceiptMimeType } from '../../services/mediaQueue';
 import { parseReceiptLocallyOrPro, scanReceiptPhoto } from '../../services/smartInput';
 import { ProGate } from '../ProGate';
@@ -16,6 +17,8 @@ const SAMPLE_RECEIPT = 'HIGHLANDS COFFEE\n13/12/2026 08:30\nPhin Sua Da x1 39,00
 export function ReceiptOcrSection({ onDraftCreated }: { onDraftCreated: () => void }) {
   const router = useRouter();
   const qc = useQueryClient();
+  const { t } = useI18n();
+  const { isEntitled: canUseOcr, openPaywall } = useEntitlement('ai_ocr');
   const { isEntitled: canBackupReceipt } = useEntitlement('r2_receipts');
   const [rawText, setRawText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -27,9 +30,11 @@ export function ReceiptOcrSection({ onDraftCreated }: { onDraftCreated: () => vo
     try {
       const scanned = await scanReceiptPhoto(b64, 'VND');
       if (scanned.rawText) setRawText(scanned.rawText);
-      setResult({ draft: scanned.draft, source: scanned.source });
       if (scanned.draft.amountMinor <= 0) {
+        setResult(null);
         Alert.alert('Could Not Read Total', 'Try retaking the photo closer to the total line or edit the text below.');
+      } else {
+        setResult({ draft: scanned.draft, source: scanned.source });
       }
     } catch (e) {
       Alert.alert('Scan Error', e instanceof Error ? e.message : 'Unable to scan receipt photo.');
@@ -39,6 +44,7 @@ export function ReceiptOcrSection({ onDraftCreated }: { onDraftCreated: () => vo
   };
 
   const pickReceipt = async (source: 'camera' | 'gallery') => {
+    if (!canUseOcr) { openPaywall('ai_ocr'); return; }
     try {
       const perm = source === 'camera'
         ? await ImagePicker.requestCameraPermissionsAsync()
@@ -59,14 +65,23 @@ export function ReceiptOcrSection({ onDraftCreated }: { onDraftCreated: () => vo
     }
   };
 
-  const runParse = async (useProAi: boolean) => {
+  const runParse = async () => {
+    if (!canUseOcr) { openPaywall('ai_ocr'); return; }
     if (!rawText.trim() && receiptPhoto?.base64) {
       await scanAttachedPhoto(receiptPhoto.base64);
       return;
     }
     if (!rawText.trim()) { Alert.alert('Receipt Text Required', 'Capture a receipt photo, paste OCR text, or load the sample receipt.'); return; }
     setBusy(true);
-    try { setResult(await parseReceiptLocallyOrPro(rawText, useProAi)); }
+    try {
+      const parsed = await parseReceiptLocallyOrPro(rawText, true);
+      if (parsed.draft.amountMinor <= 0) {
+        setResult(null);
+        Alert.alert('Could Not Read Total', 'Could not detect a valid total amount in this receipt.');
+      } else {
+        setResult(parsed);
+      }
+    }
     catch (e) { Alert.alert('Parse Error', e instanceof Error ? e.message : 'Unable to parse receipt.'); }
     finally { setBusy(false); }
   };
@@ -88,21 +103,27 @@ export function ReceiptOcrSection({ onDraftCreated }: { onDraftCreated: () => vo
 
   return (
     <View className="gap-4">
-      <View className="rounded-2xl border border-slate-200 bg-white p-4">
+      <View className={`rounded-2xl border p-4 ${canUseOcr ? 'border-slate-200 bg-white' : 'border-slate-200 bg-slate-100 opacity-60'}`}>
         <View className="flex-row items-center justify-between">
-          <Text className="text-sm font-bold text-slate-900">Receipt OCR Input</Text>
-          <Pressable onPress={() => setRawText(SAMPLE_RECEIPT)}><Text className="text-xs font-semibold text-brand-700">Load Sample</Text></Pressable>
+          <Text className={`text-sm font-bold ${canUseOcr ? 'text-slate-900' : 'text-slate-500'}`}>{t('ocr.title')}</Text>
+          {canUseOcr ? (
+            <Pressable onPress={() => setRawText(SAMPLE_RECEIPT)}><Text className="text-xs font-semibold text-brand-700">Load Sample</Text></Pressable>
+          ) : (
+            <Pressable onPress={() => openPaywall('ai_ocr')} className="flex-row items-center gap-1 rounded-full bg-slate-200 px-2.5 py-0.5">
+              <Ionicons name="lock-closed" size={11} color="#64748B" /><Text className="text-[11px] font-bold text-slate-600">PRO</Text>
+            </Pressable>
+          )}
         </View>
-        <Text className="mt-0.5 text-xs text-slate-500">Capture a receipt photo or paste OCR text to extract merchant, date & total.</Text>
+        <Text className={`mt-0.5 text-xs ${canUseOcr ? 'text-slate-500' : 'text-slate-400'}`}>{canUseOcr ? t('ocr.subtitle') : t('ocr.proLockedHint')}</Text>
         <View className="mt-3 flex-row gap-2">
-          <Pressable disabled={busy} onPress={() => void pickReceipt('camera')} className="flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 py-2">
-            <Ionicons name="camera-outline" size={15} color="#0F766E" /><Text className="text-xs font-semibold text-slate-800">Camera</Text>
+          <Pressable disabled={busy} onPress={() => void pickReceipt('camera')} className={`flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border py-2 ${canUseOcr ? 'border-slate-200 bg-slate-50' : 'border-slate-300 bg-slate-200/70'}`}>
+            <Ionicons name={canUseOcr ? 'camera-outline' : 'lock-closed-outline'} size={15} color={canUseOcr ? '#0F766E' : '#94A3B8'} /><Text className={`text-xs font-semibold ${canUseOcr ? 'text-slate-800' : 'text-slate-400'}`}>{t('ocr.camera')}</Text>
           </Pressable>
-          <Pressable disabled={busy} onPress={() => void pickReceipt('gallery')} className="flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 py-2">
-            <Ionicons name="images-outline" size={15} color="#0F766E" /><Text className="text-xs font-semibold text-slate-800">Gallery</Text>
+          <Pressable disabled={busy} onPress={() => void pickReceipt('gallery')} className={`flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border py-2 ${canUseOcr ? 'border-slate-200 bg-slate-50' : 'border-slate-300 bg-slate-200/70'}`}>
+            <Ionicons name={canUseOcr ? 'images-outline' : 'lock-closed-outline'} size={15} color={canUseOcr ? '#0F766E' : '#94A3B8'} /><Text className={`text-xs font-semibold ${canUseOcr ? 'text-slate-800' : 'text-slate-400'}`}>{t('ocr.gallery')}</Text>
           </Pressable>
         </View>
-        {receiptPhoto ? (
+        {canUseOcr && receiptPhoto ? (
           <View className="mt-3 flex-row items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-2">
             <Image source={{ uri: receiptPhoto.uri }} className="h-14 w-14 rounded-lg bg-slate-200" />
             <View className="flex-1">
@@ -112,17 +133,17 @@ export function ReceiptOcrSection({ onDraftCreated }: { onDraftCreated: () => vo
             <Pressable onPress={() => setReceiptPhoto(null)} hitSlop={8}><Ionicons name="close-circle" size={18} color="#94A3B8" /></Pressable>
           </View>
         ) : null}
-        <TextInput value={rawText} onChangeText={setRawText} multiline numberOfLines={5} textAlignVertical="top" placeholder="Paste receipt OCR text here..." placeholderTextColor="#94A3B8" className="mt-3 min-h-[100px] rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-900" />
-        <Pressable disabled={busy} onPress={() => void runParse(false)} className="mt-3 flex-row items-center justify-center gap-1.5 rounded-xl bg-brand-700 py-2.5">
-          <Ionicons name="scan-outline" size={16} color="#FFF" /><Text className="text-xs font-semibold text-white">{busy ? 'Scanning Receipt...' : 'Parse On-Device (Free)'}</Text>
+        <Pressable disabled={canUseOcr} onPress={() => openPaywall('ai_ocr')}>
+          <TextInput value={canUseOcr ? rawText : ''} onChangeText={setRawText} editable={canUseOcr && !busy} multiline numberOfLines={5} textAlignVertical="top" placeholder={canUseOcr ? 'Paste receipt OCR text here...' : t('ocr.proLockedHint')} placeholderTextColor="#94A3B8" className={`mt-3 min-h-[100px] rounded-xl border p-3 text-xs ${canUseOcr ? 'border-slate-200 bg-slate-50 text-slate-900' : 'border-slate-300 bg-slate-200/50 text-slate-400'}`} />
+        </Pressable>
+        <Pressable disabled={busy} onPress={() => void runParse()} className={`mt-3 flex-row items-center justify-center gap-1.5 rounded-xl py-2.5 ${canUseOcr ? 'bg-brand-700' : 'bg-slate-300'}`}>
+          <Ionicons name={canUseOcr ? 'sparkles' : 'lock-closed'} size={16} color={canUseOcr ? '#FFF' : '#64748B'} /><Text className={`text-xs font-semibold ${canUseOcr ? 'text-white' : 'text-slate-600'}`}>{busy ? t('ocr.scanning') : canUseOcr ? t('ocr.parseAi') : t('ocr.unlockPro')}</Text>
         </Pressable>
       </View>
-      <ProGate feature="ai_ocr" title={PRO_FEATURES.ai_ocr.label} description={PRO_FEATURES.ai_ocr.description}>
-        <Pressable disabled={busy} onPress={() => void runParse(true)} className="flex-row items-center justify-center gap-1.5 rounded-2xl border border-amber-300 bg-amber-50 py-3">
-          <Ionicons name="sparkles" size={16} color="#B45309" /><Text className="text-xs font-semibold text-amber-900">Parse with Workers AI (Pro)</Text>
-        </Pressable>
+      <ProGate feature="ai_ocr" title={PRO_FEATURES.ai_ocr.label} description={t('ocr.proLockedHint')}>
+        <View />
       </ProGate>
-      {result ? (
+      {canUseOcr && result ? (
         <View className="rounded-2xl border border-brand-200 bg-white p-4">
           <Text className="text-xs font-bold uppercase text-brand-700">Extracted ({result.source === 'pro_ai' ? 'Workers AI' : 'On-Device'} • {result.draft.confidence})</Text>
           <Text className="mt-1 text-base font-bold text-slate-900">{result.draft.merchant || 'Unknown Merchant'}</Text>

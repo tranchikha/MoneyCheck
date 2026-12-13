@@ -160,4 +160,12 @@ export const VI_MESSAGES = {
   'licenses.policyTitle': 'Chính sách mã nguồn mở an toàn thương mại',
   'licenses.policyBody': 'MoneyCheck chỉ sử dụng thư viện MIT, Apache-2.0, BSD và ISC. Không chứa mã GPL/AGPL/SSPL.',
   'licenses.searchPlaceholder': 'Tìm gói hoặc giấy phép (vd: MIT, expo)...',
+  'ocr.title': 'Quét hóa đơn AI',
+  'ocr.subtitle': 'Chụp ảnh hóa đơn hoặc dán văn bản OCR để tự động trích xuất cửa hàng, ngày và tổng tiền.',
+  'ocr.proLockedHint': 'Quét hóa đơn là tính năng Pro. Bắt đầu dùng thử 3 ngày miễn phí để mở khóa quét Camera & Thư viện.',
+  'ocr.camera': 'Camera',
+  'ocr.gallery': 'Thư viện',
+  'ocr.parseAi': 'Quét & Phân tích hóa đơn (AI)',
+  'ocr.scanning': 'Đang quét hóa đơn...',
+  'ocr.unlockPro': 'Mở khóa Pro (Dùng thử 3 ngày)',
 } as const;
