@@ -4,6 +4,12 @@
     "slug": "moneycheck",
     "version": "0.1.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0F766E"
+    },
     "scheme": "moneycheck",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
@@ -14,6 +20,7 @@
     "android": {
       "package": "com.moneycheck.app",
       "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0F766E"
       }
     },
