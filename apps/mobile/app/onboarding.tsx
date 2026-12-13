@@ -20,6 +20,7 @@ import {
   type CurrencyCode,
 } from '@moneycheck/shared';
 import { completeOnboarding } from '../db';
+import { useI18nStore } from '../hooks/useI18n';
 
 const SUPPORTED_ONBOARDING_CURRENCIES: CurrencyCode[] = ['VND', 'USD'];
 const PAYDAY_PRESETS = [1, 5, 10, 15, 25];
@@ -65,6 +66,7 @@ export default function OnboardingScreen() {
         cashInitialMinor,
         bankInitialMinor,
       });
+      await useI18nStore.getState().setLocale(locale);
 
       queryClient.setQueryData(['onboardingStatus'], true);
       await queryClient.invalidateQueries({ queryKey: ['dashboard'] });

@@ -125,7 +125,7 @@ export default function PaywallModal() {
         <View className="w-9" />
       </View>
 
-      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 36 }}>
+      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 56 }}>
         {/* Hero */}
         <View className="items-center">
           <View className="h-14 w-14 items-center justify-center rounded-2xl bg-amber-100">
