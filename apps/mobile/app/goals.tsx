@@ -4,14 +4,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
-import { formatMoney, type CurrencyCode } from '@moneycheck/shared';
+import { canCreateGoal, formatMoney, type CurrencyCode } from '@moneycheck/shared';
 import { contributeToGoal, createGoal, getDashboardSummary, listGoals, listWallets, type GoalItem } from '../db';
+import { useEntitlement } from '../hooks/useEntitlement';
 import { GoalCard } from '../components/goals/GoalCard';
 import { ContributeGoalModal, CreateGoalModal } from '../components/goals/GoalModals';
 
 export default function GoalsScreen() {
   const router = useRouter();
   const qc = useQueryClient();
+  const { state: entitlement, openPaywall } = useEntitlement('unlimited_goals');
   const [createOpen, setCreateOpen] = useState(false);
   const [depositGoal, setDepositGoal] = useState<GoalItem | null>(null);
 
@@ -23,6 +25,14 @@ export default function GoalsScreen() {
   const currency: CurrencyCode = dashQ.data?.reportingCurrency ?? 'VND';
   const totals = useMemo(() => goals.reduce((a, g) => ({ saved: a.saved + g.savedMinor, target: a.target + g.targetAmountMinor }), { saved: 0, target: 0 }), [goals]);
   const invalidate = () => Promise.all(['goals', 'wallets', 'dashboard', 'transactions'].map((k) => qc.invalidateQueries({ queryKey: [k] })));
+  const activeGoalsCount = useMemo(() => goals.filter((g) => g.status === 'active').length, [goals]);
+  const handleNewGoal = () => {
+    if (!canCreateGoal(activeGoalsCount, entitlement)) {
+      openPaywall('unlimited_goals');
+      return;
+    }
+    setCreateOpen(true);
+  };
 
   return (
     <SafeAreaView className="flex-1 bg-slate-50" edges={['top']}>
@@ -34,7 +44,7 @@ export default function GoalsScreen() {
             <Text className="text-xs text-slate-500">Ledger-derived goal progress</Text>
           </View>
         </View>
-        <Pressable onPress={() => setCreateOpen(true)} className="flex-row items-center gap-1 rounded-xl bg-brand-700 px-3 py-2">
+        <Pressable onPress={handleNewGoal} className="flex-row items-center gap-1 rounded-xl bg-brand-700 px-3 py-2">
           <Ionicons name="add" size={16} color="#FFFFFF" />
           <Text className="text-xs font-semibold text-white">New Goal</Text>
         </Pressable>

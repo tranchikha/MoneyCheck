@@ -4,8 +4,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
-import type { CurrencyCode } from '@moneycheck/shared';
+import { canCreateBudget, type CurrencyCode } from '@moneycheck/shared';
 import { createBudget, deleteBudget, getDashboardSummary, listBudgetsWithProgress, listCategories } from '../../db';
+import { useEntitlement } from '../../hooks/useEntitlement';
 import { getTriggeredBudgetAlerts } from '../../services/budgetAlerts';
 import { BudgetAlertBanner } from '../../components/budgets/BudgetAlertBanner';
 import { PaydayPlannerCard } from '../../components/budgets/PaydayPlannerCard';
@@ -15,6 +16,7 @@ import { CreateBudgetModal } from '../../components/budgets/CreateBudgetModal';
 export default function PlanScreen() {
   const router = useRouter();
   const qc = useQueryClient();
+  const { state: entitlement, openPaywall } = useEntitlement('unlimited_budgets');
   const [modalOpen, setModalOpen] = useState(false);
 
   const budgetsQ = useQuery({ queryKey: ['budgets'], queryFn: listBudgetsWithProgress });
@@ -26,6 +28,14 @@ export default function PlanScreen() {
   const alerts = useMemo(() => getTriggeredBudgetAlerts(budgets), [budgets]);
   const totalBudgetsMinor = useMemo(() => budgets.reduce((s, b) => s + b.amountLimitMinor, 0), [budgets]);
   const invalidate = () => Promise.all([qc.invalidateQueries({ queryKey: ['budgets'] }), qc.invalidateQueries({ queryKey: ['dashboard'] })]);
+
+  const handleNewBudget = () => {
+    if (!canCreateBudget(budgets.length, entitlement)) {
+      openPaywall('unlimited_budgets');
+      return;
+    }
+    setModalOpen(true);
+  };
 
   const handleDelete = (id: string) =>
     Alert.alert('Delete Budget', 'Remove this budget?', [
@@ -45,7 +55,7 @@ export default function PlanScreen() {
             <Ionicons name="bar-chart-outline" size={15} color="#0F766E" />
             <Text className="text-xs font-semibold text-slate-800">Analytics</Text>
           </Pressable>
-          <Pressable onPress={() => setModalOpen(true)} className="flex-row items-center gap-1 rounded-xl bg-brand-700 px-2.5 py-2">
+          <Pressable onPress={handleNewBudget} className="flex-row items-center gap-1 rounded-xl bg-brand-700 px-2.5 py-2">
             <Ionicons name="add" size={16} color="#FFFFFF" />
             <Text className="text-xs font-semibold text-white">New Budget</Text>
           </Pressable>
