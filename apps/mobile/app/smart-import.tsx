@@ -52,7 +52,7 @@ export default function SmartImportScreen() {
               <Pressable
                 key={item.key}
                 onPress={() => setTab(item.key)}
-                className={`flex-1 items-center rounded-lg py-2 ${active ? 'bg-white shadow-sm' : ''}`}
+                className={`flex-1 items-center rounded-lg py-2 ${active ? 'bg-white border border-slate-200' : 'border border-transparent'}`}
               >
                 <Text className={`text-xs font-semibold ${active ? 'text-brand-700' : 'text-slate-600'}`}>
                   {item.label}

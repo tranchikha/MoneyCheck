@@ -365,7 +365,7 @@ export default function AddTransactionModal() {
                 key={item.key}
                 onPress={() => setTxType(item.key)}
                 className={`flex-1 items-center rounded-xl py-2 ${
-                  active ? 'bg-white shadow-sm' : ''
+                  active ? 'bg-white border border-slate-200' : 'border border-transparent'
                 }`}
               >
                 <Text
