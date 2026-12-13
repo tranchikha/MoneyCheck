@@ -14,6 +14,7 @@ export interface ScannedReceiptItem {
 interface ScannedReceiptsListProps {
   items: ScannedReceiptItem[];
   busy: boolean;
+  batchSummaryReady?: boolean;
   onSaveDraft: (item: ScannedReceiptItem) => void;
   onSaveAllDrafts: () => void;
   onOpenQuickAdd: (item: ScannedReceiptItem) => void;
@@ -21,21 +22,33 @@ interface ScannedReceiptsListProps {
 }
 
 export function ScannedReceiptsList({
-  items, busy, onSaveDraft, onSaveAllDrafts, onOpenQuickAdd, onDismiss,
+  items, busy, batchSummaryReady, onSaveDraft, onSaveAllDrafts, onOpenQuickAdd, onDismiss,
 }: ScannedReceiptsListProps) {
   if (items.length === 0) return null;
+  const currency = items[0]?.draft.currency ?? 'VND';
+  const totalMinor = items.reduce((sum, x) => sum + x.draft.amountMinor, 0);
 
   return (
     <View className="gap-3">
-      {items.length > 1 ? (
-        <Pressable
-          disabled={busy}
-          onPress={onSaveAllDrafts}
-          className="flex-row items-center justify-center gap-1.5 rounded-2xl bg-brand-700 py-3"
-        >
-          <Ionicons name="checkmark-done" size={16} color="#FFF" />
-          <Text className="text-xs font-bold text-white">Save All as Drafts ({items.length})</Text>
-        </Pressable>
+      {items.length > 1 || batchSummaryReady ? (
+        <View className="rounded-2xl border border-brand-200 bg-brand-50/70 p-4">
+          <View className="flex-row items-center justify-between">
+            <Text className="text-xs font-bold uppercase text-brand-800">
+              Scan Summary ({items.length} {items.length === 1 ? 'receipt' : 'receipts'})
+            </Text>
+            <Text className="text-sm font-bold text-expense">{formatMoney(totalMinor, currency)}</Text>
+          </View>
+          {items.length > 1 ? (
+            <Pressable
+              disabled={busy}
+              onPress={onSaveAllDrafts}
+              className="mt-2.5 flex-row items-center justify-center gap-1.5 rounded-xl bg-brand-700 py-2.5"
+            >
+              <Ionicons name="checkmark-done" size={16} color="#FFF" />
+              <Text className="text-xs font-bold text-white">Save All as Drafts ({items.length})</Text>
+            </Pressable>
+          ) : null}
+        </View>
       ) : null}
 
       {items.map((item) => (
