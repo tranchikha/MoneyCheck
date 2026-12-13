@@ -3,7 +3,7 @@ import { rateLimit, requireAuth, requireProEntitlement } from './middleware';
 import { createAuthRoutes, type OidcVerifier } from './routes/auth';
 import { billingRoutes } from './routes/billing';
 import { mediaRoutes } from './routes/media';
-import { configRoutes, ocrRoutes } from './routes/smart';
+import { configRoutes, ocrRoutes, scanRoutes } from './routes/smart';
 import { syncRoutes } from './routes/sync';
 import type { AppBindings } from './types';
 
@@ -39,6 +39,9 @@ export function createApp(options: CreateAppOptions = {}): Hono<AppBindings> {
 
   app.use('/ocr/*', requireAuth, requireProEntitlement('ai_ocr'));
   app.route('/ocr', ocrRoutes);
+
+  app.use('/scan/*', rateLimit({ maxRequests: 25, windowMs: 3_600_000 }));
+  app.route('/scan', scanRoutes);
 
   return app;
 }

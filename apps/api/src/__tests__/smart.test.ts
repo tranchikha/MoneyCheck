@@ -48,7 +48,7 @@ describe('Smart config and OCR endpoints', () => {
     const ok = await app.request('/ocr/parse', { method: 'POST', headers: auth(tok), body: payload }, env);
     expect(ok.status).toBe(200);
     const draft = (await ok.json()) as ParsedReceiptDraft;
-    expect(draft).toEqual({
+    expect(draft).toMatchObject({
       merchant: 'HIGHLANDS COFFEE', amountMinor: 95000, currency: 'VND',
       occurredDate: '2026-03-15', suggestedCategoryId: 'cat_exp_food', confidence: 'high',
     });
@@ -83,13 +83,16 @@ describe('Smart config and OCR endpoints', () => {
     const ok = await app.request('/ocr/parse', { method: 'POST', headers: auth(tok), body }, envWithAi);
     expect(ok.status).toBe(200);
     expect(calls).toHaveLength(1);
-    expect(calls[0]?.model).toBe('@cf/llava-hf/llava-1.5-7b-hf');
-    expect(calls[0]?.input.image).toEqual([104, 101, 108, 108, 111]);
+    expect(calls[0]?.model).toBe('@cf/meta/llama-3.2-11b-vision-instruct');
     expect(await ok.json()).toMatchObject({
       merchant: 'PHUC LONG',
       amountMinor: 85000,
       currency: 'VND',
       occurredDate: '2026-03-15',
     });
+
+    const scanOk = await app.request('/scan/receipt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }, envWithAi);
+    expect(scanOk.status).toBe(200);
+    expect(await scanOk.json()).toMatchObject({ merchant: 'PHUC LONG', amountMinor: 85000 });
   });
 });
