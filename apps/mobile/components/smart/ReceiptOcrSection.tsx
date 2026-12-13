@@ -1,16 +1,15 @@
 import React, { useState } from 'react';
 import { Alert, Image, Pressable, Text, TextInput, View } from 'react-native';
-import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
-import { formatMoney, PRO_FEATURES, type ParsedReceiptDraft } from '@moneycheck/shared';
-import { createDraftTransaction } from '../../db';
+import { PRO_FEATURES } from '@moneycheck/shared';
 import { useEntitlement } from '../../hooks/useEntitlement';
 import { useI18n } from '../../hooks/useI18n';
-import { enqueueReceiptUpload, type ReceiptMimeType } from '../../services/mediaQueue';
-import { parseReceiptLocallyOrPro, scanReceiptPhoto } from '../../services/smartInput';
+import { parseReceiptLocallyOrPro } from '../../services/smartInput';
 import { ProGate } from '../ProGate';
+import { persistScannedDraft, pickReceiptPhotos, scanPhotosBatch, type PickedReceiptPhoto } from './receiptBatch';
+import { ScannedReceiptsList, type ScannedReceiptItem } from './ScannedReceiptsList';
 
 const SAMPLE_RECEIPT = 'HIGHLANDS COFFEE\n13/12/2026 08:30\nPhin Sua Da x1 39,000\nBanh Mi x1 25,000\nTONG CONG: 64,000 VND';
 
@@ -22,44 +21,35 @@ export function ReceiptOcrSection({ onDraftCreated }: { onDraftCreated: () => vo
   const { isEntitled: canBackupReceipt } = useEntitlement('r2_receipts');
   const [rawText, setRawText] = useState('');
   const [busy, setBusy] = useState(false);
-  const [receiptPhoto, setReceiptPhoto] = useState<{ uri: string; base64?: string; mimeType: ReceiptMimeType } | null>(null);
-  const [result, setResult] = useState<{ draft: ParsedReceiptDraft; source: 'local' | 'pro_ai' } | null>(null);
+  const [scanProgress, setScanProgress] = useState<{ current: number; total: number } | null>(null);
+  const [receiptPhoto, setReceiptPhoto] = useState<PickedReceiptPhoto | null>(null);
+  const [results, setResults] = useState<ScannedReceiptItem[]>([]);
 
-  const scanAttachedPhoto = async (b64: string) => {
+  const runBatchScan = async (photos: PickedReceiptPhoto[]) => {
     setBusy(true);
     try {
-      const scanned = await scanReceiptPhoto(b64, 'VND');
-      if (scanned.rawText) setRawText(scanned.rawText);
-      if (scanned.draft.amountMinor <= 0) {
-        setResult(null);
-        Alert.alert('Could Not Read Total', 'Try retaking the photo closer to the total line or edit the text below.');
-      } else {
-        setResult({ draft: scanned.draft, source: scanned.source });
+      const { added, failed, singleRawText } = await scanPhotosBatch(photos, (current, total) => setScanProgress({ current, total }));
+      if (singleRawText) setRawText(singleRawText);
+      if (added.length > 0) setResults((prev) => [...added, ...prev]);
+      if (failed > 0) {
+        Alert.alert(
+          added.length > 0 ? 'Batch Scan Partial' : 'Could Not Read Total',
+          added.length > 0
+            ? `Scanned ${added.length} of ${photos.length} receipts. ${failed} photo(s) could not be read.`
+            : 'Try retaking the photo closer to the total line or edit the text below.',
+        );
       }
-    } catch (e) {
-      Alert.alert('Scan Error', e instanceof Error ? e.message : 'Unable to scan receipt photo.');
-    } finally {
-      setBusy(false);
-    }
+    } finally { setScanProgress(null); setBusy(false); }
   };
 
   const pickReceipt = async (source: 'camera' | 'gallery') => {
     if (!canUseOcr) { openPaywall('ai_ocr'); return; }
     try {
-      const perm = source === 'camera'
-        ? await ImagePicker.requestCameraPermissionsAsync()
-        : await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) { Alert.alert('Permission Required', `Allow ${source} access to attach receipt photos.`); return; }
-      const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.35, base64: true };
-      const picked = source === 'camera'
-        ? await ImagePicker.launchCameraAsync(opts)
-        : await ImagePicker.launchImageLibraryAsync(opts);
-      if (picked.canceled || !picked.assets?.[0]?.uri) return;
-      const asset = picked.assets[0];
-      const mimeType: ReceiptMimeType = asset.mimeType === 'image/webp' ? 'image/webp' : 'image/jpeg';
-      const dataUrl = asset.base64 ? `data:${mimeType};base64,${asset.base64}` : undefined;
-      setReceiptPhoto({ uri: asset.uri, base64: dataUrl, mimeType });
-      if (dataUrl) await scanAttachedPhoto(dataUrl);
+      const picked = await pickReceiptPhotos(source);
+      if (picked === 'denied') { Alert.alert('Permission Required', `Allow ${source} access to attach receipt photos.`); return; }
+      if (picked === 'canceled' || !picked.length) return;
+      setReceiptPhoto(picked.length === 1 ? picked[0]! : null);
+      await runBatchScan(picked);
     } catch (e) {
       Alert.alert('Image Error', e instanceof Error ? e.message : 'Unable to capture receipt photo.');
     }
@@ -67,57 +57,46 @@ export function ReceiptOcrSection({ onDraftCreated }: { onDraftCreated: () => vo
 
   const runParse = async () => {
     if (!canUseOcr) { openPaywall('ai_ocr'); return; }
-    if (!rawText.trim() && receiptPhoto?.base64) {
-      await scanAttachedPhoto(receiptPhoto.base64);
-      return;
-    }
+    if (!rawText.trim() && receiptPhoto?.base64) { await runBatchScan([receiptPhoto]); return; }
     if (!rawText.trim()) { Alert.alert('Receipt Text Required', 'Capture a receipt photo, paste OCR text, or load the sample receipt.'); return; }
     setBusy(true);
     try {
       const parsed = await parseReceiptLocallyOrPro(rawText, true);
       if (parsed.draft.amountMinor <= 0) {
-        setResult(null);
         Alert.alert('Could Not Read Total', 'Could not detect a valid total amount in this receipt.');
       } else {
-        setResult(parsed);
+        setResults((prev) => [{ id: `ocr_${Date.now()}`, ...parsed, photo: receiptPhoto ?? undefined }, ...prev]);
       }
-    }
-    catch (e) { Alert.alert('Parse Error', e instanceof Error ? e.message : 'Unable to parse receipt.'); }
+    } catch (e) { Alert.alert('Parse Error', e instanceof Error ? e.message : 'Unable to parse receipt.'); }
     finally { setBusy(false); }
   };
 
-  const saveDraft = async () => {
-    if (!result || result.draft.amountMinor <= 0) { Alert.alert('No Amount Found', 'Could not detect a valid total amount.'); return; }
-    const { draft } = result;
-    const draftId = await createDraftTransaction({
-      type: 'expense', amountMinor: draft.amountMinor, currency: draft.currency,
-      categoryId: draft.suggestedCategoryId, occurredDate: draft.occurredDate,
-      note: draft.merchant ? `[OCR] ${draft.merchant}` : '[OCR] Receipt',
-    });
-    if (receiptPhoto && canBackupReceipt) {
-      await enqueueReceiptUpload({ id: `rcpt_${draftId}`, transactionId: draftId, localUri: receiptPhoto.uri, mimeType: receiptPhoto.mimeType }).catch(() => undefined);
-    }
+  const saveDraft = async (item: ScannedReceiptItem) => {
+    await persistScannedDraft(item, canBackupReceipt);
     await qc.invalidateQueries({ queryKey: ['drafts'] });
-    setResult(null);
-    setReceiptPhoto(null);
-    setRawText('');
-    onDraftCreated();
+    setResults((prev) => prev.filter((x) => x.id !== item.id));
+    if (results.length <= 1) { setReceiptPhoto(null); setRawText(''); onDraftCreated(); }
   };
 
-  const openQuickAdd = () => {
-    if (!result || result.draft.amountMinor <= 0) return;
-    const { draft } = result;
-    setResult(null);
-    setReceiptPhoto(null);
-    setRawText('');
+  const saveAllDrafts = async () => {
+    setBusy(true);
+    try {
+      for (const item of results) await persistScannedDraft(item, canBackupReceipt);
+      await qc.invalidateQueries({ queryKey: ['drafts'] });
+      setResults([]); setReceiptPhoto(null); setRawText('');
+      onDraftCreated();
+    } finally { setBusy(false); }
+  };
+
+  const openQuickAdd = (item: ScannedReceiptItem) => {
+    const { draft } = item;
+    setResults((prev) => prev.filter((x) => x.id !== item.id));
+    if (results.length <= 1) { setReceiptPhoto(null); setRawText(''); }
     router.push({
       pathname: '/add-transaction',
       params: {
-        type: 'expense',
-        amountMinor: String(draft.amountMinor),
-        currency: draft.currency,
-        categoryId: draft.suggestedCategoryId,
-        occurredDate: draft.occurredDate,
+        type: 'expense', amountMinor: String(draft.amountMinor), currency: draft.currency,
+        categoryId: draft.suggestedCategoryId, occurredDate: draft.occurredDate,
         note: draft.merchant ? `[OCR] ${draft.merchant}` : '[OCR] Receipt',
       },
     });
@@ -142,7 +121,7 @@ export function ReceiptOcrSection({ onDraftCreated }: { onDraftCreated: () => vo
             <Ionicons name={canUseOcr ? 'camera-outline' : 'lock-closed-outline'} size={15} color={canUseOcr ? '#0F766E' : '#94A3B8'} /><Text className={`text-xs font-semibold ${canUseOcr ? 'text-slate-800' : 'text-slate-400'}`}>{t('ocr.camera')}</Text>
           </Pressable>
           <Pressable disabled={busy} onPress={() => void pickReceipt('gallery')} className={`flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border py-2 ${canUseOcr ? 'border-slate-200 bg-slate-50' : 'border-slate-300 bg-slate-200/70'}`}>
-            <Ionicons name={canUseOcr ? 'images-outline' : 'lock-closed-outline'} size={15} color={canUseOcr ? '#0F766E' : '#94A3B8'} /><Text className={`text-xs font-semibold ${canUseOcr ? 'text-slate-800' : 'text-slate-400'}`}>{t('ocr.gallery')}</Text>
+            <Ionicons name={canUseOcr ? 'images-outline' : 'lock-closed-outline'} size={15} color={canUseOcr ? '#0F766E' : '#94A3B8'} /><Text className={`text-xs font-semibold ${canUseOcr ? 'text-slate-800' : 'text-slate-400'}`}>{t('ocr.gallery')} (Multi)</Text>
           </Pressable>
         </View>
         {canUseOcr && receiptPhoto ? (
@@ -159,22 +138,22 @@ export function ReceiptOcrSection({ onDraftCreated }: { onDraftCreated: () => vo
           <TextInput value={canUseOcr ? rawText : ''} onChangeText={setRawText} editable={canUseOcr && !busy} multiline numberOfLines={5} textAlignVertical="top" placeholder={canUseOcr ? 'Paste receipt OCR text here...' : t('ocr.proLockedHint')} placeholderTextColor="#94A3B8" className={`mt-3 min-h-[100px] rounded-xl border p-3 text-xs ${canUseOcr ? 'border-slate-200 bg-slate-50 text-slate-900' : 'border-slate-300 bg-slate-200/50 text-slate-400'}`} />
         </Pressable>
         <Pressable disabled={busy} onPress={() => void runParse()} className={`mt-3 flex-row items-center justify-center gap-1.5 rounded-xl py-2.5 ${canUseOcr ? 'bg-brand-700' : 'bg-slate-300'}`}>
-          <Ionicons name={canUseOcr ? 'sparkles' : 'lock-closed'} size={16} color={canUseOcr ? '#FFF' : '#64748B'} /><Text className={`text-xs font-semibold ${canUseOcr ? 'text-white' : 'text-slate-600'}`}>{busy ? t('ocr.scanning') : canUseOcr ? t('ocr.parseAi') : t('ocr.unlockPro')}</Text>
+          <Ionicons name={canUseOcr ? 'sparkles' : 'lock-closed'} size={16} color={canUseOcr ? '#FFF' : '#64748B'} />
+          <Text className={`text-xs font-semibold ${canUseOcr ? 'text-white' : 'text-slate-600'}`}>
+            {scanProgress ? `Scanning ${scanProgress.current}/${scanProgress.total}...` : busy ? t('ocr.scanning') : canUseOcr ? t('ocr.parseAi') : t('ocr.unlockPro')}
+          </Text>
         </Pressable>
       </View>
-      <ProGate feature="ai_ocr" title={PRO_FEATURES.ai_ocr.label} description={t('ocr.proLockedHint')}>
-        <View />
-      </ProGate>
-      {canUseOcr && result ? (
-        <View className="rounded-2xl border border-brand-200 bg-white p-4">
-          <Text className="text-xs font-bold uppercase text-brand-700">Extracted ({result.source === 'pro_ai' ? 'Workers AI' : 'On-Device'} • {result.draft.confidence})</Text>
-          <Text className="mt-1 text-base font-bold text-slate-900">{result.draft.merchant || 'Unknown Merchant'}</Text>
-          <Text className="mt-0.5 text-sm font-semibold text-expense">{formatMoney(result.draft.amountMinor, result.draft.currency)} • {result.draft.occurredDate}</Text>
-          <View className="mt-3 flex-row gap-2">
-            <Pressable onPress={() => void saveDraft()} className="flex-1 items-center rounded-xl bg-brand-700 py-2.5"><Text className="text-xs font-semibold text-white">Save as Draft</Text></Pressable>
-            <Pressable onPress={openQuickAdd} className="flex-1 items-center rounded-xl border border-slate-200 bg-slate-50 py-2.5"><Text className="text-xs font-semibold text-slate-800">Open Quick Add</Text></Pressable>
-          </View>
-        </View>
+      <ProGate feature="ai_ocr" title={PRO_FEATURES.ai_ocr.label} description={t('ocr.proLockedHint')}><View /></ProGate>
+      {canUseOcr ? (
+        <ScannedReceiptsList
+          items={results}
+          busy={busy}
+          onSaveDraft={(item) => void saveDraft(item)}
+          onSaveAllDrafts={() => void saveAllDrafts()}
+          onOpenQuickAdd={openQuickAdd}
+          onDismiss={(id) => setResults((prev) => prev.filter((x) => x.id !== id))}
+        />
       ) : null}
     </View>
   );
