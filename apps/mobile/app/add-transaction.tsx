@@ -33,6 +33,7 @@ import {
 } from '../db';
 import { CalculatorKeypad } from '../components/CalculatorKeypad';
 import { resolveIoniconName } from '../components/iconMap';
+import { useI18n } from '../hooks/useI18n';
 
 type DraftTxType = 'expense' | 'income' | 'transfer';
 
@@ -63,6 +64,7 @@ function parsePositiveDecimal(raw: string): number | null {
 export default function AddTransactionModal() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { t, locale } = useI18n();
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const editId = Array.isArray(params.id) ? params.id[0] : params.id;
   const isEditing = Boolean(editId);
@@ -324,7 +326,7 @@ export default function AddTransactionModal() {
     return (
       <SafeAreaView className="flex-1 items-center justify-center bg-slate-50">
         <ActivityIndicator size="large" color="#0F766E" />
-        <Text className="mt-2 text-sm text-slate-500">Loading transaction...</Text>
+        <Text className="mt-2 text-sm text-slate-500">{t('common.loading')}</Text>
       </SafeAreaView>
     );
   }
@@ -342,7 +344,7 @@ export default function AddTransactionModal() {
           <Ionicons name="close" size={20} color="#334155" />
         </Pressable>
         <Text className="text-base font-bold text-slate-900">
-          {isEditing ? 'Edit Transaction' : 'Quick Add'}
+          {isEditing ? t('quickAdd.editTitle') : t('dashboard.quickAdd')}
         </Text>
         <View className="w-9" />
       </View>
@@ -352,9 +354,9 @@ export default function AddTransactionModal() {
         <View className="flex-row rounded-2xl bg-slate-100 p-1">
           {(
             [
-              { key: 'expense', label: 'Expense', activeText: 'text-expense' },
-              { key: 'income', label: 'Income', activeText: 'text-income' },
-              { key: 'transfer', label: 'Transfer', activeText: 'text-brand-700' },
+              { key: 'expense', label: t('transactions.expense'), activeText: 'text-expense' },
+              { key: 'income', label: t('transactions.income'), activeText: 'text-income' },
+              { key: 'transfer', label: t('transactions.transfer'), activeText: 'text-brand-700' },
             ] as const
           ).map((item) => {
             const active = txType === item.key;
@@ -382,7 +384,7 @@ export default function AddTransactionModal() {
         <View className="mt-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
           <View className="flex-row items-center justify-between">
             <Text className="text-xs font-medium uppercase tracking-wider text-slate-500">
-              Amount ({activeCurrency})
+              {t('quickAdd.amount')} ({activeCurrency})
             </Text>
             {hasOperator ? (
               <Text className="text-xs font-medium text-slate-500" numberOfLines={1}>
@@ -395,7 +397,7 @@ export default function AddTransactionModal() {
             numberOfLines={1}
             adjustsFontSizeToFit
           >
-            {formatMoney(previewMinor, activeCurrency)}
+            {formatMoney(previewMinor, activeCurrency, locale)}
           </Text>
         </View>
       </View>
@@ -410,7 +412,7 @@ export default function AddTransactionModal() {
         {txType !== 'transfer' ? (
           <View className="mb-3 rounded-2xl border border-slate-200 bg-white p-3">
             <Text className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Category
+              {t('quickAdd.category')}
             </Text>
             {categoriesQuery.isLoading ? (
               <View className="py-4">
@@ -463,7 +465,7 @@ export default function AddTransactionModal() {
         {/* Source Wallet Selector */}
         <View className="mb-3 rounded-2xl border border-slate-200 bg-white p-3">
           <Text className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
-            {txType === 'transfer' ? 'From Wallet' : 'Wallet'}
+            {txType === 'transfer' ? t('quickAdd.fromWallet') : t('quickAdd.wallet')}
           </Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View className="flex-row gap-2">
@@ -493,7 +495,7 @@ export default function AddTransactionModal() {
                         {wallet.name}
                       </Text>
                       <Text className="text-[11px] text-slate-500">
-                        {formatMoney(wallet.balanceMinor, wallet.currency as CurrencyCode)}
+                        {formatMoney(wallet.balanceMinor, wallet.currency as CurrencyCode, locale)}
                       </Text>
                     </View>
                   </Pressable>
@@ -506,7 +508,7 @@ export default function AddTransactionModal() {
           {txType === 'transfer' ? (
             <View className="mt-3 border-t border-slate-100 pt-3">
               <Text className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                To Wallet
+                {t('quickAdd.toWallet')}
               </Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                 <View className="flex-row gap-2">
@@ -538,7 +540,7 @@ export default function AddTransactionModal() {
                               {wallet.name}
                             </Text>
                             <Text className="text-[11px] text-slate-500">
-                              {formatMoney(wallet.balanceMinor, wallet.currency as CurrencyCode)}
+                              {formatMoney(wallet.balanceMinor, wallet.currency as CurrencyCode, locale)}
                             </Text>
                           </View>
                         </Pressable>
@@ -552,7 +554,7 @@ export default function AddTransactionModal() {
                 <View className="mt-3 rounded-xl border border-amber-200 bg-amber-50/70 p-3">
                   <View className="flex-row items-center justify-between">
                     <Text className="text-xs font-semibold text-amber-900">
-                      Received Amount ({destWallet.currency})
+                      {t('quickAdd.receivedAmount')} ({destWallet.currency})
                     </Text>
                     {impliedExchangeRate !== null ? (
                       <Text className="text-[11px] font-medium text-amber-800">
@@ -578,7 +580,7 @@ export default function AddTransactionModal() {
         {/* Date Quick-Chips + Editable Civil Date */}
         <View className="mb-3 rounded-2xl border border-slate-200 bg-white p-3">
           <Text className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Date
+            {t('quickAdd.date')}
           </Text>
           <View className="flex-row items-center gap-2">
             <Pressable
@@ -594,7 +596,7 @@ export default function AddTransactionModal() {
                   occurredDate === todayDate ? 'text-brand-800' : 'text-slate-700'
                 }`}
               >
-                Today
+                {t('transactions.today')}
               </Text>
             </Pressable>
 
@@ -611,7 +613,7 @@ export default function AddTransactionModal() {
                   occurredDate === yesterdayDate ? 'text-brand-800' : 'text-slate-700'
                 }`}
               >
-                Yesterday
+                {t('transactions.yesterday')}
               </Text>
             </Pressable>
 
@@ -636,7 +638,7 @@ export default function AddTransactionModal() {
             <TextInput
               value={note}
               onChangeText={setNote}
-              placeholder="Add a note (e.g., Morning coffee, Grab...)"
+              placeholder={t('quickAdd.notePlaceholder')}
               placeholderTextColor="#94A3B8"
               maxLength={200}
               className="flex-1 text-sm text-slate-900"
@@ -653,7 +655,7 @@ export default function AddTransactionModal() {
         onEvaluate={handleEvaluate}
         onSubmit={() => void handleSave()}
         hasOperator={hasOperator}
-        submitLabel={isEditing ? 'Update' : 'Save'}
+        submitLabel={isEditing ? t('quickAdd.update') : t('common.save')}
         isSubmitting={submitting}
         disabled={previewMinor <= 0}
       />

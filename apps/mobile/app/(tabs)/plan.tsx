@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { canCreateBudget, type CurrencyCode } from '@moneycheck/shared';
 import { createBudget, deleteBudget, getDashboardSummary, listBudgetsWithProgress, listCategories } from '../../db';
 import { useEntitlement } from '../../hooks/useEntitlement';
+import { useI18n } from '../../hooks/useI18n';
 import { getTriggeredBudgetAlerts } from '../../services/budgetAlerts';
 import { BudgetAlertBanner } from '../../components/budgets/BudgetAlertBanner';
 import { PaydayPlannerCard } from '../../components/budgets/PaydayPlannerCard';
@@ -17,6 +18,7 @@ export default function PlanScreen() {
   const router = useRouter();
   const qc = useQueryClient();
   const { state: entitlement, openPaywall } = useEntitlement('unlimited_budgets');
+  const { t } = useI18n();
   const [modalOpen, setModalOpen] = useState(false);
 
   const budgetsQ = useQuery({ queryKey: ['budgets'], queryFn: listBudgetsWithProgress });
@@ -38,26 +40,26 @@ export default function PlanScreen() {
   };
 
   const handleDelete = (id: string) =>
-    Alert.alert('Delete Budget', 'Remove this budget?', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => void deleteBudget(id).then(invalidate) },
+    Alert.alert(t('common.delete'), t('plan.activeBudgets'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('common.delete'), style: 'destructive', onPress: () => void deleteBudget(id).then(invalidate) },
     ]);
 
   return (
     <SafeAreaView className="flex-1 bg-slate-50" edges={['top']}>
       <View className="flex-row items-center justify-between border-b border-slate-200 bg-white px-4 py-3">
         <View>
-          <Text className="text-xl font-bold text-slate-900">Spending Plan</Text>
-          <Text className="text-xs text-slate-500">Budgets, pace & payday planner</Text>
+          <Text className="text-xl font-bold text-slate-900">{t('plan.title')}</Text>
+          <Text className="text-xs text-slate-500">{t('plan.subtitle')}</Text>
         </View>
         <View className="flex-row items-center gap-2">
           <Pressable onPress={() => router.push('/analytics')} className="flex-row items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2">
             <Ionicons name="bar-chart-outline" size={15} color="#0F766E" />
-            <Text className="text-xs font-semibold text-slate-800">Analytics</Text>
+            <Text className="text-xs font-semibold text-slate-800">{t('plan.analytics')}</Text>
           </Pressable>
           <Pressable onPress={handleNewBudget} className="flex-row items-center gap-1 rounded-xl bg-brand-700 px-2.5 py-2">
             <Ionicons name="add" size={16} color="#FFFFFF" />
-            <Text className="text-xs font-semibold text-white">New Budget</Text>
+            <Text className="text-xs font-semibold text-white">{t('budgets.create')}</Text>
           </Pressable>
         </View>
       </View>
@@ -68,12 +70,12 @@ export default function PlanScreen() {
       >
         <BudgetAlertBanner alerts={alerts} currency={currency} />
         <PaydayPlannerCard activeBudgetsTotalMinor={totalBudgetsMinor} currency={currency} />
-        <Text className="mb-2.5 text-sm font-bold text-slate-900">Active Budgets</Text>
+        <Text className="mb-2.5 text-sm font-bold text-slate-900">{t('plan.activeBudgets')}</Text>
         {budgets.length === 0 ? (
           <View className="items-center rounded-2xl border border-slate-200 bg-white p-6">
             <Ionicons name="pie-chart-outline" size={28} color="#0F766E" />
-            <Text className="mt-2 text-sm font-semibold text-slate-900">No budgets yet</Text>
-            <Text className="mt-1 text-center text-xs text-slate-500">Tap + New Budget to track pace & alerts.</Text>
+            <Text className="mt-2 text-sm font-semibold text-slate-900">{t('plan.emptyTitle')}</Text>
+            <Text className="mt-1 text-center text-xs text-slate-500">{t('plan.emptyBody')}</Text>
           </View>
         ) : (
           <View className="gap-3">
