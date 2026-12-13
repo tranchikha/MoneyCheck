@@ -4,10 +4,12 @@ import { z } from 'zod';
 import { sha256Hex, signAccessToken } from '../jwt';
 import { requireAuth } from '../middleware';
 import { verifyOidcIdToken, type VerifyOidcOptions, type VerifiedOidcUser } from '../oidc';
+import { generateSaltHex, hashPassword, verifyPassword } from '../password';
 import type { AppBindings, Env } from '../types';
 
 export type OidcVerifier = (opts: VerifyOidcOptions) => Promise<VerifiedOidcUser>;
 const OidcBody = z.object({ provider: z.enum(['google', 'apple']), idToken: z.string().min(1) });
+const CredentialsBody = z.object({ email: z.string().trim().email().max(160), password: z.string().min(6).max(128) });
 const RefreshBody = z.object({ refreshToken: z.string().min(1) });
 const REFRESH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const INSERT_SESSION =
@@ -38,6 +40,30 @@ export function createAuthRoutes(oidcVerifier: OidcVerifier = verifyOidcIdToken)
       return c.json({ error: 'INVALID_OIDC_TOKEN' }, 401);
     }
   });
+  app.post('/register', async (c) => {
+    const parsed = CredentialsBody.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json({ error: 'INVALID_BODY' }, 400);
+    const email = parsed.data.email.toLowerCase();
+    const existing = await c.env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(email).first<{ id: string }>();
+    if (existing) return c.json({ error: 'EMAIL_EXISTS' }, 409);
+    const userId = `email:${crypto.randomUUID()}`;
+    const salt = generateSaltHex();
+    const hash = await hashPassword(parsed.data.password, salt);
+    await c.env.DB.prepare('INSERT INTO users (id, email, password_hash, salt, created_at) VALUES (?, ?, ?, ?, ?)')
+      .bind(userId, email, hash, salt, Date.now()).run();
+    return c.json({ ...(await issueSession(c.env, userId)), email }, 201);
+  });
+  app.post('/login', async (c) => {
+    const parsed = CredentialsBody.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json({ error: 'INVALID_BODY' }, 400);
+    const email = parsed.data.email.toLowerCase();
+    const user = await c.env.DB.prepare('SELECT id, password_hash, salt FROM users WHERE email = ?')
+      .bind(email).first<{ id: string; password_hash: string; salt: string }>();
+    if (!user || !(await verifyPassword(parsed.data.password, user.salt, user.password_hash))) {
+      return c.json({ error: 'INVALID_CREDENTIALS' }, 401);
+    }
+    return c.json({ ...(await issueSession(c.env, user.id)), email });
+  });
   app.post('/refresh', async (c) => {
     const parsed = RefreshBody.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: 'INVALID_BODY' }, 400);
@@ -60,6 +86,7 @@ export function createAuthRoutes(oidcVerifier: OidcVerifier = verifyOidcIdToken)
       ...SYNC_PUSH_ORDER.map((t) => c.env.DB.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(userId)),
       c.env.DB.prepare('DELETE FROM entitlements WHERE user_id = ?').bind(userId),
       c.env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(userId),
+      c.env.DB.prepare('DELETE FROM users WHERE id = ?').bind(userId),
     ]);
     for (let cursor: string | undefined = ''; c.env.RECEIPTS && cursor !== undefined; ) {
       const page = await c.env.RECEIPTS.list({ prefix: `users/${userId}/`, cursor: cursor || undefined });
