@@ -3,9 +3,11 @@ import { Alert, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, type Href } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import * as SecureStore from 'expo-secure-store';
 import { PRO_FEATURES } from '@moneycheck/shared';
 import { ProGate } from '../../components/ProGate';
 import { useEntitlement } from '../../hooks/useEntitlement';
+import { useI18n } from '../../hooks/useI18n';
 import { useEntitlementStore } from '../../services/entitlements';
 
 interface MenuRowProps {
@@ -36,7 +38,14 @@ function MenuRow({ icon, title, subtitle, onPress }: MenuRowProps) {
 export default function MoreScreen() {
   const router = useRouter();
   const { isPro, state, openPaywall } = useEntitlement();
+  const { t } = useI18n();
   const setDevProOverride = useEntitlementStore((s) => s.setDevProOverride);
+  const handlePreviewTrial = async () => {
+    await useEntitlementStore.getState().clearEntitlementCache();
+    await SecureStore.deleteItemAsync('moneycheck_trial_meta_v1').catch(() => undefined);
+    useEntitlementStore.setState({ hydrated: true, trialUsed: false, trialPromptDismissedAt: null });
+    router.push('/(tabs)');
+  };
 
   const showComingSoon = (featureName: string, phase: string) => {
     Alert.alert(featureName, `Scheduled for ${phase}.`);
@@ -45,10 +54,8 @@ export default function MoreScreen() {
   return (
     <SafeAreaView className="flex-1 bg-slate-50" edges={['top']}>
       <View className="border-b border-slate-200 bg-white px-4 py-3.5">
-        <Text className="text-xl font-bold text-slate-900">More</Text>
-        <Text className="mt-0.5 text-xs text-slate-500">
-          Wallets, Cloud Sync, MoneyCheck Pro & Licenses
-        </Text>
+        <Text className="text-xl font-bold text-slate-900">{t('tabs.more')}</Text>
+        <Text className="mt-0.5 text-xs text-slate-500">{t('more.subtitle')}</Text>
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 36 }}>
@@ -68,7 +75,7 @@ export default function MoreScreen() {
                   color="#FFFFFF"
                 />
                 <Text className="text-base font-bold text-white">
-                  {isPro ? 'MoneyCheck Pro Active' : 'Upgrade to MoneyCheck Pro'}
+                  {isPro ? t('more.proActive') : t('paywall.title')}
                 </Text>
               </View>
               <Text className="mt-1 text-xs text-white/90">
@@ -85,49 +92,49 @@ export default function MoreScreen() {
         <View className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white">
           <MenuRow
             icon="wallet-outline"
-            title="Wallets & Accounts"
+            title={t('more.walletsAccounts')}
             subtitle="Cash, Bank, E-Wallets & Adjustments"
             onPress={() => router.push('/wallets')}
           />
           <View className="h-px bg-slate-100" />
           <MenuRow
             icon="pricetags-outline"
-            title="Categories & Events"
+            title={t('more.categoriesEvents')}
             subtitle="Vietnamese & English 2-level categories"
-            onPress={() => showComingSoon('Categories & Events', 'Phase 2')}
+            onPress={() => showComingSoon(t('more.categoriesEvents'), 'Phase 2')}
           />
           <View className="h-px bg-slate-100" />
           <MenuRow
             icon="flag-outline"
-            title="Savings Goals"
+            title={t('more.savingsGoals')}
             subtitle="Track targets, projections & deposits"
             onPress={() => router.push('/goals')}
           />
           <View className="h-px bg-slate-100" />
           <MenuRow
             icon="repeat-outline"
-            title="Recurring Bills & Salary"
+            title={t('more.recurringBills')}
             subtitle="Scheduled entries & one-tap posting"
             onPress={() => router.push('/recurring')}
           />
           <View className="h-px bg-slate-100" />
           <MenuRow
             icon="people-outline"
-            title="Debt & Loan Ledger"
+            title={t('more.debtLedger')}
             subtitle="Track receivables, payables & repayments"
             onPress={() => router.push('/debts')}
           />
           <View className="h-px bg-slate-100" />
           <MenuRow
             icon="scan-outline"
-            title="Smart Import & OCR"
+            title={t('more.smartImport')}
             subtitle="Draft inbox, receipt OCR, bank & iOS Shortcuts"
             onPress={() => router.push('/smart-import' as Href)}
           />
           <View className="h-px bg-slate-100" />
           <MenuRow
             icon="cloud-upload-outline"
-            title="Cloud Sync & Backup"
+            title={t('more.cloudSyncBackup')}
             subtitle="Account, delta sync & free JSON/CSV exports"
             onPress={() => router.push('/sync-settings')}
           />
@@ -164,14 +171,14 @@ export default function MoreScreen() {
         <View className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white">
           <MenuRow
             icon="shield-checkmark-outline"
-            title="Security & Language"
+            title={t('more.securityLanguage')}
             subtitle="App PIN lock, privacy blur & Tiếng Việt / English"
             onPress={() => router.push('/security' as Href)}
           />
           <View className="h-px bg-slate-100" />
           <MenuRow
             icon="document-text-outline"
-            title="Open Source Licenses"
+            title={t('more.openSourceLicenses')}
             subtitle="Commercial-safe MIT / Apache-2.0 / BSD notices"
             onPress={() => router.push('/licenses' as Href)}
           />
@@ -199,6 +206,14 @@ export default function MoreScreen() {
                 thumbColor="#FFFFFF"
               />
             </View>
+            <Pressable
+              onPress={() => void handlePreviewTrial()}
+              className="mt-3 items-center rounded-xl border border-amber-300 bg-amber-50 py-2 active:bg-amber-100"
+            >
+              <Text className="text-xs font-bold text-amber-900">
+                Reset & Preview 3-Day Trial
+              </Text>
+            </Pressable>
           </View>
         ) : null}
       </ScrollView>

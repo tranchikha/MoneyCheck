@@ -8,7 +8,7 @@ import { useI18n } from '../hooks/useI18n';
 
 export default function SecurityScreen() {
   const router = useRouter();
-  const { locale, setLocale } = useI18n();
+  const { locale, setLocale, t } = useI18n();
   const isVi = locale === 'vi';
   const { lockEnabled, privacyBlurEnabled, setPin, disableLock, lockApp, togglePrivacyBlur } = useSecurityStore();
   const [pinInput, setPinInput] = useState('');
@@ -24,14 +24,14 @@ export default function SecurityScreen() {
     <SafeAreaView className="flex-1 bg-slate-50" edges={['top']}>
       <View className="flex-row items-center gap-3 border-b border-slate-200 bg-white px-4 py-3">
         <Pressable onPress={() => router.back()} className="h-9 w-9 items-center justify-center rounded-full bg-slate-100"><Ionicons name="arrow-back" size={18} color="#334155" /></Pressable>
-        <Text className="text-lg font-bold text-slate-900">{isVi ? 'Bảo mật & Ngôn ngữ' : 'Security & Language'}</Text>
+        <Text className="text-lg font-bold text-slate-900">{t('more.securityLanguage')}</Text>
       </View>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }}>
         <View className="rounded-2xl border border-slate-200 bg-white p-4">
           <View className="flex-row items-center justify-between">
             <View className="flex-1 pr-3">
-              <Text className="text-sm font-semibold text-slate-900">{isVi ? 'Khóa ứng dụng (PIN / Sinh trắc học)' : 'App Lock (PIN / Biometric Ready)'}</Text>
-              <Text className="mt-0.5 text-xs text-slate-500">{isVi ? 'Yêu cầu mã PIN 4 số khi quay lại ứng dụng.' : 'Require a 4-digit PIN when returning from background.'}</Text>
+              <Text className="text-sm font-semibold text-slate-900">{t('security.pinLock')}</Text>
+              <Text className="mt-0.5 text-xs text-slate-500">{t('security.appLockDesc')}</Text>
             </View>
             <Switch value={lockEnabled || editingPin} onValueChange={(next) => (next ? setEditingPin(true) : (setEditingPin(false), void disableLock()))} trackColor={{ false: '#CBD5E1', true: '#14B8A6' }} thumbColor="#FFFFFF" />
           </View>
@@ -39,11 +39,11 @@ export default function SecurityScreen() {
             <View className="mt-3 border-t border-slate-100 pt-3">
               <View className="flex-row items-center gap-2">
                 <TextInput value={pinInput} onChangeText={(v) => setPinInput(v.replace(/\D/g, '').slice(0, 4))} keyboardType="number-pad" maxLength={4} secureTextEntry placeholder={isVi ? 'Nhập mã PIN 4 số' : 'Enter 4-digit PIN'} className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900" />
-                <Pressable onPress={() => void handleSavePin()} className="rounded-xl bg-brand-700 px-4 py-2.5"><Text className="text-xs font-semibold text-white">{isVi ? 'Lưu PIN' : 'Save PIN'}</Text></Pressable>
+                <Pressable onPress={() => void handleSavePin()} className="rounded-xl bg-brand-700 px-4 py-2.5"><Text className="text-xs font-semibold text-white">{t('common.save')}</Text></Pressable>
               </View>
               {lockEnabled ? (
                 <Pressable onPress={lockApp} className="mt-2.5 flex-row items-center justify-center gap-1.5 rounded-xl bg-slate-100 py-2">
-                  <Ionicons name="lock-closed-outline" size={14} color="#334155" /><Text className="text-xs font-semibold text-slate-700">{isVi ? 'Khóa ngay để kiểm tra' : 'Lock Now to Test'}</Text>
+                  <Ionicons name="lock-closed-outline" size={14} color="#334155" /><Text className="text-xs font-semibold text-slate-700">{t('security.lockNow')}</Text>
                 </Pressable>
               ) : null}
             </View>
@@ -51,13 +51,13 @@ export default function SecurityScreen() {
         </View>
         <View className="flex-row items-center justify-between rounded-2xl border border-slate-200 bg-white p-4">
           <View className="flex-1 pr-3">
-            <Text className="text-sm font-semibold text-slate-900">{isVi ? 'Làm mờ bảo vệ khi chuyển ứng dụng' : 'App-Switcher Privacy Blur'}</Text>
-            <Text className="mt-0.5 text-xs text-slate-500">{isVi ? 'Ẩn số dư khi ứng dụng chạy nền hoặc mở đa nhiệm.' : 'Hide balances with a privacy shield in iOS/Android app switcher.'}</Text>
+            <Text className="text-sm font-semibold text-slate-900">{t('security.privacyBlur')}</Text>
+            <Text className="mt-0.5 text-xs text-slate-500">{t('security.privacyBlurDesc')}</Text>
           </View>
           <Switch value={privacyBlurEnabled} onValueChange={(next) => void togglePrivacyBlur(next)} trackColor={{ false: '#CBD5E1', true: '#14B8A6' }} thumbColor="#FFFFFF" />
         </View>
         <View className="rounded-2xl border border-slate-200 bg-white p-4">
-          <Text className="text-sm font-semibold text-slate-900">{isVi ? 'Ngôn ngữ hiển thị' : 'App Language'}</Text>
+          <Text className="text-sm font-semibold text-slate-900">{t('legal.language')}</Text>
           <View className="mt-3 flex-row gap-2.5">
             {([{ id: 'vi', label: 'Tiếng Việt' }, { id: 'en', label: 'English' }] as const).map((opt) => (
               <Pressable key={opt.id} onPress={() => setLocale(opt.id)} className={`flex-1 items-center rounded-xl border py-2.5 ${locale === opt.id ? 'border-brand-700 bg-brand-50' : 'border-slate-200 bg-slate-50'}`}>
