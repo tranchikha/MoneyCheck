@@ -13,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as SecureStore from 'expo-secure-store';
 import { PRO_FEATURES, type EntitlementState, type ProFeatureKey } from '@moneycheck/shared';
 import { useEntitlement } from '../hooks/useEntitlement';
+import { useI18n } from '../hooks/useI18n';
 import { useEntitlementStore } from '../services/entitlements';
 import { API_BASE_URL, refreshAccessToken, useAuthStore } from '../services/auth';
 
@@ -62,6 +63,7 @@ export default function PaywallModal() {
   const router = useRouter();
   const params = useLocalSearchParams<{ feature?: string }>();
   const { isPro, isRefreshing, restorePurchases } = useEntitlement();
+  const { t } = useI18n();
   const [selectedPlan, setSelectedPlan] = useState<PlanId>('monthly');
   const [syncingServer, setSyncingServer] = useState(false);
 
@@ -141,12 +143,12 @@ export default function PaywallModal() {
             <Ionicons name="diamond" size={28} color="#D97706" />
           </View>
           <Text className="mt-3 text-center text-2xl font-bold text-slate-900">
-            {isPro ? 'You Are on MoneyCheck Pro' : 'Upgrade to MoneyCheck Pro'}
+            {isPro ? t('paywall.activeTitle') : t('paywall.title')}
           </Text>
           <Text className="mt-1.5 text-center text-sm text-slate-600">
             {highlightedFeature
-              ? `Unlock ${highlightedFeature.label} and all Pro capabilities.`
-              : 'Sync across devices, back up receipts, and plan without limits.'}
+              ? `${highlightedFeature.label} — ${t('paywall.subtitle')}`
+              : t('paywall.subtitle')}
           </Text>
         </View>
 
@@ -193,7 +195,7 @@ export default function PaywallModal() {
                 <View className="flex-row items-center justify-between">
                   <View className="flex-row items-center gap-2">
                     <Text className="text-base font-bold text-slate-900">
-                      {plan.title}
+                      {t(`paywall.${plan.id}`)}
                     </Text>
                     {plan.badge ? (
                       <View className="rounded-full bg-amber-500 px-2 py-0.5">
@@ -223,28 +225,26 @@ export default function PaywallModal() {
         >
           <Text className="text-base font-semibold text-white">
             {isPro
-              ? 'Pro Already Active'
+              ? t('paywall.alreadyActive')
               : selectedPlan === 'monthly'
-                ? 'Start 3-Day Free Trial ($2.99/mo after)'
-                : 'Continue'}
+                ? t('paywall.trialMonthlyCta')
+                : t('paywall.upgradeCta')}
           </Text>
         </Pressable>
 
         {/* Restore Purchases & Server Sync */}
         <View className="mt-3 flex-row items-center justify-center gap-6 py-2">
           <Pressable onPress={() => void handleRestore()} disabled={isRefreshing || syncingServer} className="py-1">
-            {isRefreshing ? <ActivityIndicator size="small" color="#0F766E" /> : <Text className="text-sm font-semibold text-brand-700">Restore Purchases</Text>}
+            {isRefreshing ? <ActivityIndicator size="small" color="#0F766E" /> : <Text className="text-sm font-semibold text-brand-700">{t('paywall.restore')}</Text>}
           </Pressable>
           <Pressable onPress={() => void handleSyncServerEntitlement()} disabled={syncingServer || isRefreshing} className="py-1">
-            {syncingServer ? <ActivityIndicator size="small" color="#0F766E" /> : <Text className="text-sm font-semibold text-brand-700">Sync Server Entitlement</Text>}
+            {syncingServer ? <ActivityIndicator size="small" color="#0F766E" /> : <Text className="text-sm font-semibold text-brand-700">{t('paywall.syncServer')}</Text>}
           </Pressable>
         </View>
 
         {/* Graceful Downgrade Guarantee */}
         <Text className="mt-2 text-center text-xs leading-5 text-slate-500">
-          Your local data always belongs to you. Pro includes a 14-day offline grace window,
-          and if a subscription ever expires, MoneyCheck never locks or deletes your offline
-          transactions, wallets, or free local JSON/CSV exports.
+          {t('paywall.localDataSafe')}
         </Text>
       </ScrollView>
     </SafeAreaView>

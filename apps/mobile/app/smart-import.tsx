@@ -8,11 +8,13 @@ import { listDraftTransactions } from '../db';
 import { BankImportSection } from '../components/smart/BankImportSection';
 import { DraftInboxSection } from '../components/smart/DraftInboxSection';
 import { ReceiptOcrSection } from '../components/smart/ReceiptOcrSection';
+import { useI18n } from '../hooks/useI18n';
 
 type SmartTab = 'drafts' | 'ocr' | 'bank';
 
 export default function SmartImportScreen() {
   const router = useRouter();
+  const { t } = useI18n();
   const [tab, setTab] = useState<SmartTab>('drafts');
 
   const draftsQuery = useQuery({
@@ -23,9 +25,9 @@ export default function SmartImportScreen() {
   const drafts = draftsQuery.data ?? [];
 
   const tabs: Array<{ key: SmartTab; label: string }> = [
-    { key: 'drafts', label: drafts.length > 0 ? `Drafts (${drafts.length})` : 'Drafts' },
-    { key: 'ocr', label: 'Receipt OCR' },
-    { key: 'bank', label: 'Bank & Shortcuts' },
+    { key: 'drafts', label: drafts.length > 0 ? `${t('smart.drafts')} (${drafts.length})` : t('smart.drafts') },
+    { key: 'ocr', label: t('smart.ocr') },
+    { key: 'bank', label: t('smart.bank') },
   ];
 
   return (
@@ -35,9 +37,9 @@ export default function SmartImportScreen() {
           <Ionicons name="arrow-back" size={22} color="#0F172A" />
         </Pressable>
         <View className="flex-1">
-          <Text className="text-lg font-bold text-slate-900">Smart Import & OCR</Text>
+          <Text className="text-lg font-bold text-slate-900">{t('more.smartImport')}</Text>
           <Text className="text-xs text-slate-500">
-            On-device bank drafts, Receipt OCR & iOS Shortcuts
+            {t('smart.subtitle')}
           </Text>
         </View>
       </View>
