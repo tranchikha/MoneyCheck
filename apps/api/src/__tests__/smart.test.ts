@@ -60,4 +60,36 @@ describe('Smart config and OCR endpoints', () => {
     expect((await app.request('/ocr/parse', { method: 'POST', headers: auth(tok), body: '{bad' }, env)).status).toBe(400);
     expect((await app.request('/ocr/parse', { method: 'POST', headers: auth(tok), body: JSON.stringify({ rawText: '   ' }) }, env)).status).toBe(400);
   });
+
+  it('handles imageBase64 via Workers AI binding and returns 503 when AI is unbound', async () => {
+    grantPro('user-vision');
+    const tok = await signAccessToken('user-vision', SECRET);
+    const body = JSON.stringify({ imageBase64: 'data:image/jpeg;base64,aGVsbG8=' });
+
+    const unbound = await app.request('/ocr/parse', { method: 'POST', headers: auth(tok), body }, env);
+    expect(unbound.status).toBe(503);
+    expect(await unbound.json()).toEqual({ error: 'AI_BINDING_UNAVAILABLE' });
+
+    const calls: Array<{ model: string; input: Record<string, unknown> }> = [];
+    const envWithAi: Env = {
+      ...env,
+      AI: {
+        run: async (model, input) => {
+          calls.push({ model, input });
+          return { description: 'PHUC LONG\n15/03/2026\nTỔNG CỘNG: 85.000đ' };
+        },
+      },
+    };
+    const ok = await app.request('/ocr/parse', { method: 'POST', headers: auth(tok), body }, envWithAi);
+    expect(ok.status).toBe(200);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.model).toBe('@cf/llava-hf/llava-1.5-7b-hf');
+    expect(calls[0]?.input.image).toEqual([104, 101, 108, 108, 111]);
+    expect(await ok.json()).toMatchObject({
+      merchant: 'PHUC LONG',
+      amountMinor: 85000,
+      currency: 'VND',
+      occurredDate: '2026-03-15',
+    });
+  });
 });
