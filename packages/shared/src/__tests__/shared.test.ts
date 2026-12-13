@@ -192,6 +192,18 @@ describe('entitlements & offline grace window', () => {
     expect(isFeatureEntitled('r2_receipts', beyondGrace, now)).toBe(false);
   });
 
+  it('grants Pro during active 3-day free trial and expires immediately after trial ends', () => {
+    const trialing: EntitlementState = {
+      tier: 'pro',
+      planType: 'monthly',
+      status: 'trialing',
+      expiresAt: now + 3 * 24 * 60 * 60 * 1000,
+      lastVerifiedAt: now,
+    };
+    expect(isFeatureEntitled('cloud_sync', trialing, now)).toBe(true);
+    expect(isFeatureEntitled('cloud_sync', trialing, trialing.expiresAt! + 1)).toBe(false);
+  });
+
   it('denies explicitly expired Pro status', () => {
     const expiredPro: EntitlementState = {
       tier: 'pro',

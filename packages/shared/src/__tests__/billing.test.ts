@@ -54,4 +54,12 @@ describe('RevenueCat billing webhook mapping', () => {
     );
     expect(refunded).toMatchObject({ tier: 'free', status: 'expired' });
   });
+
+  it('maps INITIAL_PURCHASE with period_type TRIAL to trialing status', () => {
+    const trial = mapRevenueCatEventToEntitlement(
+      { type: 'INITIAL_PURCHASE', app_user_id: 'u-trial', product_id: 'mc_monthly', period_type: 'TRIAL', expiration_at_ms: NOW + 3 * 86_400_000, event_timestamp_ms: NOW },
+      NOW,
+    );
+    expect(trial).toMatchObject({ tier: 'pro', planType: 'monthly', status: 'trialing' });
+  });
 });

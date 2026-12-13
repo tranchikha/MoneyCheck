@@ -69,7 +69,11 @@ export const PRO_FEATURES: Record<ProFeatureKey, ProFeatureMetadata> = {
 
 export type EntitlementTier = 'free' | 'pro';
 export type EntitlementPlanType = 'monthly' | 'yearly' | 'lifetime' | null;
-export type EntitlementStatus = 'active' | 'expired' | 'grace_period';
+export type EntitlementStatus = 'active' | 'trialing' | 'expired' | 'grace_period';
+
+export const PRO_TRIAL_DAYS = 3;
+export const PRO_TRIAL_DURATION_MS = PRO_TRIAL_DAYS * 24 * 60 * 60 * 1000;
+export const PRO_MONTHLY_PRICE_USD = 2.99;
 
 export interface EntitlementState {
   tier: EntitlementTier;
@@ -109,6 +113,10 @@ export function isFeatureEntitled(
 
   if (state.tier !== 'pro') {
     return false;
+  }
+
+  if (state.status === 'trialing') {
+    return state.expiresAt !== null && state.expiresAt > nowMs;
   }
 
   if (state.status !== 'active' && state.status !== 'grace_period') {

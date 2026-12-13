@@ -22,6 +22,7 @@ export const RevenueCatWebhookEventSchema = z.object({
   expiration_at_ms: z.number().int().nullable().optional(),
   original_transaction_id: z.string().min(1).nullable().optional(),
   event_timestamp_ms: z.number().int().optional(),
+  period_type: z.enum(['TRIAL', 'INTRO', 'NORMAL', 'PROMOTIONAL']).optional(),
   cancel_reason: z.string().nullable().optional(),
 });
 export type RevenueCatWebhookEvent = z.infer<typeof RevenueCatWebhookEventSchema>;
@@ -68,5 +69,6 @@ export function mapRevenueCatEventToEntitlement(
     const active = event.cancel_reason !== 'CUSTOMER_SUPPORT' && expiresAt !== null && expiresAt > ts;
     return active ? { ...base, tier: 'pro', planType, status: 'active', expiresAt } : { ...base, tier: 'free', planType: null, status: 'expired', expiresAt };
   }
-  return { ...base, tier: 'pro', planType, status: 'active', expiresAt };
+  const status: EntitlementStatus = event.type === 'INITIAL_PURCHASE' && event.period_type === 'TRIAL' ? 'trialing' : 'active';
+  return { ...base, tier: 'pro', planType, status, expiresAt };
 }

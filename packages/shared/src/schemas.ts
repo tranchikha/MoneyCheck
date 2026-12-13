@@ -169,7 +169,7 @@ export type Debt = z.infer<typeof DebtSchema>;
 export const EntitlementTierSchema = z.enum(['free', 'pro']);
 export const EntitlementPlanTypeSchema = z.enum(['monthly', 'yearly', 'lifetime']);
 export const EntitlementStoreSchema = z.enum(['apple', 'google']);
-export const EntitlementStatusSchema = z.enum(['active', 'expired', 'grace_period']);
+export const EntitlementStatusSchema = z.enum(['active', 'trialing', 'expired', 'grace_period']);
 
 export const EntitlementSchema = z.object({
   userId: z.string().min(1),
