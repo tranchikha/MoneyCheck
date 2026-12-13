@@ -148,7 +148,7 @@ export async function seedDefaults(db: ExpoSQLiteDatabase<typeof schema>): Promi
         updatedAt: now,
         serverUpdatedAt: null,
         deletedAt: null,
-        syncStatus: 'pending',
+        syncStatus: 'synced',
         parentId: cat.parentId,
         name: cat.nameVi,
         type: cat.type,
