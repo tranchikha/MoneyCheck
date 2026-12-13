@@ -5,6 +5,7 @@ import {
   PRO_TRIAL_DURATION_MS,
   type EntitlementState,
 } from '@moneycheck/shared';
+import { API_BASE_URL, refreshAccessToken, useAuthStore } from './auth';
 import { IS_TEST_MODE } from './testMode';
 
 const ENTITLEMENT_CACHE_KEY = 'moneycheck_entitlement_cache_v1';
@@ -76,23 +77,41 @@ export const useEntitlementStore = create<EntitlementStore>((set, get) => ({
   refreshEntitlement: async () => {
     set({ isRefreshing: true });
     try {
-      // Phase 1 reservation: RevenueCat SDK + Cloudflare Worker /billing/entitlement
-      // verification will be wired here in Phase 7. For now, preserve cached state
-      // and refresh lastVerifiedAt so the 14-day offline grace window stays valid.
       const current = get().state;
       const now = Date.now();
-      const next: EntitlementState =
-        current.tier === 'pro' &&
-        (current.status === 'active' || current.status === 'grace_period')
-          ? {
-              ...current,
-              lastVerifiedAt: now,
-            }
-          : current;
-
-      await persistEntitlement(next);
-      set({ state: next, isRefreshing: false });
-      return next;
+      if (current.source === 'dev_override') {
+        set({ isRefreshing: false });
+        return current;
+      }
+      const token = useAuthStore.getState().accessToken ?? (await refreshAccessToken());
+      let next: EntitlementState | null = null;
+      if (token) {
+        const res = await fetch(`${API_BASE_URL}/billing/entitlement`, { headers: { Authorization: `Bearer ${token}` } });
+        if (res.ok) {
+          const remote = (await res.json()) as EntitlementState;
+          if (remote.tier === 'pro' || remote.tier === 'free') {
+            next = remote.tier === 'pro' ? remote : (current.status === 'trialing' && (current.expiresAt ?? 0) > now ? current : remote);
+          }
+        }
+      } else {
+        const res = await fetch(`${API_BASE_URL}/config/promo`);
+        if (res.ok) {
+          const promo = (await res.json()) as { active?: boolean; expiresAt?: number | null; label?: string | null };
+          if (promo.active && promo.expiresAt && promo.expiresAt > now) {
+            next = { tier: 'pro', planType: 'monthly', status: 'active', expiresAt: promo.expiresAt, lastVerifiedAt: now, source: 'promo_event', promoLabel: promo.label ?? 'Special Event Pro' };
+          } else if (current.source === 'promo_event') {
+            next = createDefaultFreeEntitlement();
+          }
+        }
+      }
+      const resolved: EntitlementState = next ?? (
+        current.tier === 'pro' && (current.status === 'active' || current.status === 'grace_period')
+          ? { ...current, lastVerifiedAt: now }
+          : current
+      );
+      await persistEntitlement(resolved);
+      set({ state: resolved, isRefreshing: false });
+      return resolved;
     } catch {
       set({ isRefreshing: false });
       return get().state;
@@ -148,6 +167,8 @@ export const useEntitlementStore = create<EntitlementStore>((set, get) => ({
           status: 'active',
           expiresAt: null,
           lastVerifiedAt: now,
+          source: 'dev_override',
+          promoLabel: 'Dev Pro Mode',
         }
       : createDefaultFreeEntitlement();
 

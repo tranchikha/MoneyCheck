@@ -77,7 +77,7 @@ export default function MoreScreen() {
               </View>
               <Text className="mt-1 text-xs text-white/90">
                 {isPro
-                  ? `Plan: ${state.planType ?? 'Pro'} • Offline grace protection enabled.`
+                  ? `Plan: ${state.promoLabel ?? state.planType ?? 'Pro'}${state.expiresAt ? ` • Until ${new Date(state.expiresAt).toLocaleDateString()}` : ' • Forever'}`
                   : 'Cloud sync across devices, R2 receipt backup, AI OCR & bulk export.'}
               </Text>
             </View>

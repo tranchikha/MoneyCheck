@@ -9,6 +9,7 @@ import { ProGate } from '../components/ProGate';
 import { CloudAccountCard } from '../components/sync/CloudAccountCard';
 import { LocalBackupCard } from '../components/sync/LocalBackupCard';
 import { deleteCloudAccount, signInWithEmail, signInWithOidc, signOut, useAuthStore, type OidcProvider } from '../services/auth';
+import { useEntitlementStore } from '../services/entitlements';
 import { exportBackupJson, exportTransactionsCsv, listLocalBackups, restoreLocalBackupFile, shareBackupContent, type LocalBackupFile } from '../services/backup';
 import { flushReceiptQueue, getPendingReceiptCount } from '../services/mediaQueue';
 import { AUTO_SYNC_INTERVAL_MS, getLastSyncedAt, getPendingSyncCount, runDeltaSync, upgradeGuestToUser, useSyncStore } from '../services/syncEngine';
@@ -41,6 +42,7 @@ export default function SyncSettingsScreen() {
   const onEmailAuth = (mode: 'login' | 'register', email: string, password: string) => run('email', async () => {
     const s = await signInWithEmail(mode, email, password);
     if (s.userId) await upgradeGuestToUser(s.userId);
+    await useEntitlementStore.getState().refreshEntitlement();
     await refreshMeta();
     Alert.alert(mode === 'register' ? 'Account Created' : 'Signed In', `Connected as ${s.email ?? s.userId}. Tap Sync Now to back up to Cloudflare.`);
   });

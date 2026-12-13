@@ -82,6 +82,7 @@ function RootNavigator() {
       void queryClient.invalidateQueries({ queryKey: ['drafts'] });
     });
     const runDueSync = () => {
+      void useEntitlementStore.getState().refreshEntitlement().catch(() => undefined);
       void syncIfDue()
         .then((res) => { if (res.synced && res.pulled > 0) void queryClient.invalidateQueries(); })
         .catch(() => undefined);
