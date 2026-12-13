@@ -37,4 +37,4 @@ MoneyCheck is an offline-first personal finance application. Protecting your fin
 - MoneyCheck is not directed at children under 13 (or the minimum age required by local law) and does not knowingly collect data from children.
 
 ## 8. Contact
-- Privacy inquiries or data requests: `privacy@moneycheck.app`
+- Privacy inquiries or data requests: `tranchikha1106@gmail.com`
