@@ -5,6 +5,7 @@ import { sha256Hex, signAccessToken } from '../jwt';
 import { requireAuth } from '../middleware';
 import { verifyOidcIdToken, type VerifyOidcOptions, type VerifiedOidcUser } from '../oidc';
 import { generateSaltHex, hashPassword, verifyPassword } from '../password';
+import { registerPasswordResetRoutes } from './passwordReset';
 import type { AppBindings, Env } from '../types';
 
 export type OidcVerifier = (opts: VerifyOidcOptions) => Promise<VerifiedOidcUser>;
@@ -64,6 +65,7 @@ export function createAuthRoutes(oidcVerifier: OidcVerifier = verifyOidcIdToken)
     }
     return c.json({ ...(await issueSession(c.env, user.id)), email });
   });
+  registerPasswordResetRoutes(app);
   app.post('/refresh', async (c) => {
     const parsed = RefreshBody.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: 'INVALID_BODY' }, 400);
@@ -86,6 +88,7 @@ export function createAuthRoutes(oidcVerifier: OidcVerifier = verifyOidcIdToken)
       ...SYNC_PUSH_ORDER.map((t) => c.env.DB.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(userId)),
       c.env.DB.prepare('DELETE FROM entitlements WHERE user_id = ?').bind(userId),
       c.env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(userId),
+      c.env.DB.prepare('DELETE FROM password_resets WHERE user_id = ?').bind(userId),
       c.env.DB.prepare('DELETE FROM users WHERE id = ?').bind(userId),
     ]);
     for (let cursor: string | undefined = ''; c.env.RECEIPTS && cursor !== undefined; ) {

@@ -11,6 +11,8 @@ export interface Env {
   GOOGLE_CLIENT_ID?: string;
   APPLE_BUNDLE_ID?: string;
   REVENUECAT_WEBHOOK_SECRET?: string;
+  RESEND_API_KEY?: string;
+  RESEND_FROM_EMAIL?: string;
 }
 
 export interface AppVariables {
