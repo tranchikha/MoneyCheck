@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { canCreateGoal, formatMoney, type CurrencyCode } from '@moneycheck/shared';
 import { contributeToGoal, createGoal, getDashboardSummary, listGoals, listWallets, type GoalItem } from '../db';
 import { useEntitlement } from '../hooks/useEntitlement';
+import { useI18n } from '../hooks/useI18n';
 import { GoalCard } from '../components/goals/GoalCard';
 import { ContributeGoalModal, CreateGoalModal } from '../components/goals/GoalModals';
 
@@ -14,6 +15,7 @@ export default function GoalsScreen() {
   const router = useRouter();
   const qc = useQueryClient();
   const { state: entitlement, openPaywall } = useEntitlement('unlimited_goals');
+  const { t, locale } = useI18n();
   const [createOpen, setCreateOpen] = useState(false);
   const [depositGoal, setDepositGoal] = useState<GoalItem | null>(null);
 
@@ -40,13 +42,13 @@ export default function GoalsScreen() {
         <View className="flex-row items-center gap-2.5">
           <Pressable onPress={() => router.back()} hitSlop={8}><Ionicons name="arrow-back" size={22} color="#0F172A" /></Pressable>
           <View>
-            <Text className="text-lg font-bold text-slate-900">Savings Goals</Text>
-            <Text className="text-xs text-slate-500">Ledger-derived goal progress</Text>
+            <Text className="text-lg font-bold text-slate-900">{t('more.savingsGoals')}</Text>
+            <Text className="text-xs text-slate-500">{t('goals.subtitle')}</Text>
           </View>
         </View>
         <Pressable onPress={handleNewGoal} className="flex-row items-center gap-1 rounded-xl bg-brand-700 px-3 py-2">
           <Ionicons name="add" size={16} color="#FFFFFF" />
-          <Text className="text-xs font-semibold text-white">New Goal</Text>
+          <Text className="text-xs font-semibold text-white">{t('goals.new')}</Text>
         </Pressable>
       </View>
 
@@ -56,20 +58,20 @@ export default function GoalsScreen() {
       >
         <View className="mb-4 flex-row gap-2.5">
           <View className="flex-1 rounded-2xl border border-slate-200 bg-white p-3.5">
-            <Text className="text-[11px] text-slate-500">Total Saved</Text>
-            <Text className="mt-1 text-base font-bold text-brand-700">{formatMoney(totals.saved, currency)}</Text>
+            <Text className="text-[11px] text-slate-500">{t('goals.totalSaved')}</Text>
+            <Text className="mt-1 text-base font-bold text-brand-700">{formatMoney(totals.saved, currency, locale)}</Text>
           </View>
           <View className="flex-1 rounded-2xl border border-slate-200 bg-white p-3.5">
-            <Text className="text-[11px] text-slate-500">Total Target</Text>
-            <Text className="mt-1 text-base font-bold text-slate-900">{formatMoney(totals.target, currency)}</Text>
+            <Text className="text-[11px] text-slate-500">{t('goals.totalTarget')}</Text>
+            <Text className="mt-1 text-base font-bold text-slate-900">{formatMoney(totals.target, currency, locale)}</Text>
           </View>
         </View>
 
         {goals.length === 0 ? (
           <View className="items-center rounded-2xl border border-slate-200 bg-white p-6">
             <Ionicons name="flag-outline" size={28} color="#0F766E" />
-            <Text className="mt-2 text-sm font-semibold text-slate-900">No savings goals yet</Text>
-            <Text className="mt-1 text-center text-xs text-slate-500">Create a goal and deposit directly from any wallet.</Text>
+            <Text className="mt-2 text-sm font-semibold text-slate-900">{t('goals.emptyTitle')}</Text>
+            <Text className="mt-1 text-center text-xs text-slate-500">{t('goals.emptyBody')}</Text>
           </View>
         ) : (
           <View className="gap-3">{goals.map((g) => <GoalCard key={g.id} goal={g} currency={currency} onDeposit={setDepositGoal} />)}</View>

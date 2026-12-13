@@ -31,6 +31,7 @@ import {
   type WalletWithBalance,
 } from '../db';
 import { resolveIoniconName } from '../components/iconMap';
+import { useI18n } from '../hooks/useI18n';
 
 interface WalletTypeOption {
   type: WalletType;
@@ -63,6 +64,7 @@ function getWalletTypeLabel(type: string): string {
 export default function WalletsScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { t, locale } = useI18n();
 
   const walletsQuery = useQuery({
     queryKey: ['wallets'],
@@ -257,9 +259,9 @@ export default function WalletsScreen() {
             <Ionicons name="arrow-back" size={20} color="#334155" />
           </Pressable>
           <View>
-            <Text className="text-lg font-bold text-slate-900">Wallets & Accounts</Text>
+            <Text className="text-lg font-bold text-slate-900">{t('more.walletsAccounts')}</Text>
             <Text className="text-xs text-slate-500">
-              Balances derived live from your ledger
+              {t('wallets.subtitle')}
             </Text>
           </View>
         </View>
@@ -269,7 +271,7 @@ export default function WalletsScreen() {
           className="flex-row items-center gap-1 rounded-full bg-brand-700 px-3.5 py-2 active:bg-brand-800"
         >
           <Ionicons name="add" size={16} color="#FFFFFF" />
-          <Text className="text-xs font-semibold text-white">Add Wallet</Text>
+          <Text className="text-xs font-semibold text-white">{t('wallets.add')}</Text>
         </Pressable>
       </View>
 
@@ -287,12 +289,12 @@ export default function WalletsScreen() {
         {totalsByCurrency.length > 0 ? (
           <View className="mb-4 rounded-2xl bg-brand-700 p-4">
             <Text className="text-xs font-medium text-brand-100">
-              Included in Total Net Balance
+              {t('wallets.includedTotal')}
             </Text>
             <View className="mt-1.5 gap-1">
               {totalsByCurrency.map(([code, totalMinor]) => (
                 <Text key={code} className="text-2xl font-bold text-white">
-                  {formatMoney(totalMinor, code)}
+                  {formatMoney(totalMinor, code, locale)}
                 </Text>
               ))}
             </View>
@@ -310,16 +312,16 @@ export default function WalletsScreen() {
               <Ionicons name="wallet-outline" size={28} color="#0F766E" />
             </View>
             <Text className="mt-3 text-base font-semibold text-slate-900">
-              No active wallets
+              {t('wallets.emptyTitle')}
             </Text>
             <Text className="mt-1 text-center text-xs text-slate-500">
-              Add a Cash, Bank, E-Wallet, or Savings account to track balances.
+              {t('wallets.emptyBody')}
             </Text>
             <Pressable
               onPress={openAddModal}
               className="mt-4 rounded-xl bg-brand-700 px-5 py-2.5 active:bg-brand-800"
             >
-              <Text className="text-xs font-semibold text-white">+ Add Wallet</Text>
+              <Text className="text-xs font-semibold text-white">+ {t('wallets.add')}</Text>
             </Pressable>
           </View>
         ) : (
@@ -359,7 +361,7 @@ export default function WalletsScreen() {
                             <>
                               <Text className="text-xs text-slate-300">•</Text>
                               <Text className="text-[11px] font-medium text-amber-600">
-                                Excluded
+                                {t('wallets.excluded')}
                               </Text>
                             </>
                           ) : null}
@@ -372,7 +374,7 @@ export default function WalletsScreen() {
                         wallet.balanceMinor < 0 ? 'text-expense' : 'text-slate-900'
                       }`}
                     >
-                      {formatMoney(wallet.balanceMinor, currency)}
+                      {formatMoney(wallet.balanceMinor, currency, locale)}
                     </Text>
                   </View>
 
@@ -383,7 +385,7 @@ export default function WalletsScreen() {
                     >
                       <Ionicons name="options-outline" size={15} color="#0F766E" />
                       <Text className="text-xs font-semibold text-brand-800">
-                        Adjust Balance
+                        {t('wallets.adjust')}
                       </Text>
                     </Pressable>
 
@@ -392,7 +394,7 @@ export default function WalletsScreen() {
                       className="flex-row items-center justify-center gap-1.5 rounded-xl bg-slate-100 px-3.5 py-2 active:bg-slate-200"
                     >
                       <Ionicons name="archive-outline" size={15} color="#475569" />
-                      <Text className="text-xs font-semibold text-slate-700">Archive</Text>
+                      <Text className="text-xs font-semibold text-slate-700">{t('wallets.archive')}</Text>
                     </Pressable>
                   </View>
                 </View>
@@ -412,7 +414,7 @@ export default function WalletsScreen() {
         <View className="flex-1 justify-end bg-black/40">
           <View className="rounded-t-3xl bg-white px-5 pb-8 pt-5">
             <View className="mb-4 flex-row items-center justify-between">
-              <Text className="text-lg font-bold text-slate-900">New Wallet</Text>
+              <Text className="text-lg font-bold text-slate-900">{t('wallets.newWallet')}</Text>
               <Pressable
                 onPress={() => setAddModalOpen(false)}
                 hitSlop={10}
@@ -534,7 +536,7 @@ export default function WalletsScreen() {
               {creatingWallet ? (
                 <ActivityIndicator color="#FFFFFF" />
               ) : (
-                <Text className="text-sm font-bold text-white">Create Wallet</Text>
+                <Text className="text-sm font-bold text-white">{t('wallets.create')}</Text>
               )}
             </Pressable>
           </View>
@@ -552,7 +554,7 @@ export default function WalletsScreen() {
           <View className="rounded-t-3xl bg-white px-5 pb-8 pt-5">
             <View className="mb-4 flex-row items-center justify-between">
               <View>
-                <Text className="text-lg font-bold text-slate-900">Adjust Balance</Text>
+                <Text className="text-lg font-bold text-slate-900">{t('wallets.adjust')}</Text>
                 <Text className="text-xs text-slate-500">{adjustWallet?.name}</Text>
               </View>
               <Pressable
@@ -572,6 +574,7 @@ export default function WalletsScreen() {
                     {formatMoney(
                       adjustWallet.balanceMinor,
                       adjustWallet.currency as CurrencyCode,
+                      locale,
                     )}
                   </Text>
                 </View>
@@ -602,6 +605,7 @@ export default function WalletsScreen() {
                       {formatMoney(
                         adjustDeltaMinor,
                         adjustWallet.currency as CurrencyCode,
+                        locale,
                       )}
                     </Text>
                   </View>
@@ -626,7 +630,7 @@ export default function WalletsScreen() {
                   {adjusting ? (
                     <ActivityIndicator color="#FFFFFF" />
                   ) : (
-                    <Text className="text-sm font-bold text-white">Save Adjustment</Text>
+                    <Text className="text-sm font-bold text-white">{t('wallets.saveAdjustment')}</Text>
                   )}
                 </Pressable>
               </>
