@@ -16,7 +16,7 @@ This file tracks **every external library, SDK, icon pack, font, and borrowed so
 
 ## 2. Tracked Dependencies & Sources
 
-> **Last Audited:** 2026-12-13 (`pnpm run license:check` — **750** production entries checked, **0** blocked).
+> **Last Audited:** 2026-12-13 (`pnpm run license:check` — **755** production entries checked, **0** blocked).
 
 ### Direct Dependencies
 | Package / Source | Workspace | Version | License (SPDX) | Commercial OK? | Attribution / Notes | Status |
@@ -39,6 +39,9 @@ This file tracks **every external library, SDK, icon pack, font, and borrowed so
 | `nativewind` | `apps/mobile` | `4.2.7` | `MIT` | Yes | Tailwind CSS styling for React Native | Approved |
 | `react` | `apps/mobile` | `18.3.1` | `MIT` | Yes | React UI library | Approved |
 | `react-native` | `apps/mobile` | `0.76.9` | `MIT` | Yes | React Native framework | Approved |
+| `react-native-css-interop` | `apps/mobile` | `0.2.7` | `MIT` | Yes | NativeWind v4 JSX/CSS interop runtime | Approved |
+| `@babel/runtime` | `apps/mobile` | `7.29.19` | `MIT` | Yes | Babel runtime helpers for Metro bundling | Approved |
+| `query-string` | `apps/mobile` | `7.1.3` | `MIT` | Yes | URL query parsing required by `expo-router` | Approved |
 | `react-native-safe-area-context` | `apps/mobile` | `4.12.0` | `MIT` | Yes | Safe area inset handling | Approved |
 | `react-native-screens` | `apps/mobile` | `4.4.0` | `MIT` | Yes | Native navigation screen containers | Approved |
 | `zustand` | `apps/mobile` | `5.1.0` | `MIT` | Yes | Lightweight state management | Approved |

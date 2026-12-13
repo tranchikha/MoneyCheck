@@ -12,7 +12,8 @@ config.resolver.nodeModulesPaths = [
   path.resolve(projectRoot, 'node_modules'),
   path.resolve(monorepoRoot, 'node_modules'),
 ];
-config.resolver.disableHierarchicalLookup = true;
+config.resolver.unstable_enableSymlinks = true;
+config.resolver.disableHierarchicalLookup = false;
 config.resolver.blockList = [/[\\/]_tmp_[^\\/]+[\\/]?/];
 
 module.exports = withNativeWind(config, { input: './global.css' });
