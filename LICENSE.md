@@ -29,6 +29,7 @@ This file tracks **every external library, SDK, icon pack, font, and borrowed so
 | `@tanstack/react-query` | `apps/mobile` | `5.108.7` | `MIT` | Yes | Async state & query cache | Approved |
 | `drizzle-orm` | `apps/mobile` | `0.38.4` | `Apache-2.0` | Yes | Type-safe SQLite ORM | Approved |
 | `expo` | `apps/mobile` | `52.0.49` | `MIT` | Yes | Expo SDK runtime | Approved |
+| `expo-camera` | `apps/mobile` | `16.0.18` | `MIT` | Yes | Continuous split-screen live camera receipt scanner | Approved |
 | `expo-constants` | `apps/mobile` | `17.0.8` | `MIT` | Yes | App metadata constants | Approved |
 | `expo-file-system` | `apps/mobile` | `18.0.12` | `MIT` | Yes | Pre-migration SQLite snapshot backups | Approved |
 | `expo-image-picker` | `apps/mobile` | `16.0.6` | `MIT` | Yes | Camera & gallery receipt photo capture | Approved |
