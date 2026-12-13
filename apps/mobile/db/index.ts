@@ -322,6 +322,7 @@ export * from './goals';
 export * from './recurring';
 export * from './debts';
 export * from './drafts';
+export * from './categoriesEvents';
 export { DB_NAME, SCHEMA_VERSION, createPreMigrationSnapshot } from './migrations';
 export {
   DEFAULT_SETTINGS_ID,
