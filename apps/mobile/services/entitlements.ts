@@ -83,10 +83,14 @@ export const useEntitlementStore = create<EntitlementStore>((set, get) => ({
         set({ isRefreshing: false });
         return current;
       }
-      const token = useAuthStore.getState().accessToken ?? (await refreshAccessToken());
+      let token = useAuthStore.getState().accessToken ?? (await refreshAccessToken());
       let next: EntitlementState | null = null;
       if (token) {
-        const res = await fetch(`${API_BASE_URL}/billing/entitlement`, { headers: { Authorization: `Bearer ${token}` } });
+        let res = await fetch(`${API_BASE_URL}/billing/entitlement`, { headers: { Authorization: `Bearer ${token}` } });
+        if (res.status === 401) {
+          token = await refreshAccessToken();
+          if (token) res = await fetch(`${API_BASE_URL}/billing/entitlement`, { headers: { Authorization: `Bearer ${token}` } });
+        }
         if (res.ok) {
           const remote = (await res.json()) as EntitlementState;
           if (remote.tier === 'pro' || remote.tier === 'free') {
