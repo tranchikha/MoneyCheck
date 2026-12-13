@@ -8,7 +8,7 @@ JWT_ISSUER = "moneycheck-api"
 [[d1_databases]]
 binding = "DB"
 database_name = "moneycheck-db"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "e8998cd0-307d-40e9-b272-bb8cdb56ee50"
 migrations_dir = "migrations"
 
 # Optional R2 bucket for Pro receipt backup (enable after creating bucket)
@@ -16,6 +16,6 @@ migrations_dir = "migrations"
 # binding = "RECEIPTS"
 # bucket_name = "moneycheck-receipts"
 
-# Optional Cloudflare Workers AI binding for Pro receipt vision OCR
-# [ai]
-# binding = "AI"
+# Cloudflare Workers AI binding for Pro receipt vision OCR (free daily Neurons)
+[ai]
+binding = "AI"
