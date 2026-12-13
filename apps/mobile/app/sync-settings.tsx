@@ -11,7 +11,7 @@ import { LocalBackupCard } from '../components/sync/LocalBackupCard';
 import { deleteCloudAccount, signInWithEmail, signInWithOidc, signOut, useAuthStore, type OidcProvider } from '../services/auth';
 import { exportBackupJson, exportTransactionsCsv, listLocalBackups, restoreLocalBackupFile, shareBackupContent, type LocalBackupFile } from '../services/backup';
 import { flushReceiptQueue, getPendingReceiptCount } from '../services/mediaQueue';
-import { getLastSyncedAt, getPendingSyncCount, runDeltaSync, upgradeGuestToUser } from '../services/syncEngine';
+import { AUTO_SYNC_INTERVAL_MS, getLastSyncedAt, getPendingSyncCount, runDeltaSync, upgradeGuestToUser } from '../services/syncEngine';
 import { useEntitlement } from '../hooks/useEntitlement';
 import { useI18n } from '../hooks/useI18n';
 
@@ -84,7 +84,7 @@ export default function SyncSettingsScreen() {
           </View>
           <Text className={`mt-1 text-xs ${canCloudSync ? 'text-slate-500' : 'text-slate-400'}`}>
             {canCloudSync
-              ? `${t('sync.lastSynced')}: ${meta.ts ? new Date(meta.ts).toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US') : '—'} • ${meta.pending} pending • ${meta.n} receipts • Auto-sync every 2h`
+              ? `${t('sync.lastSynced')}: ${meta.ts ? new Date(meta.ts).toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US') : '—'} • ${meta.pending} pending • ${meta.n} receipts • Auto-sync every ${AUTO_SYNC_INTERVAL_MS >= 3_600_000 ? `${Math.round(AUTO_SYNC_INTERVAL_MS / 3_600_000)}h` : `${Math.round(AUTO_SYNC_INTERVAL_MS / 60_000)}m`}`
               : PRO_FEATURES.cloud_sync.description}
           </Text>
           <Pressable

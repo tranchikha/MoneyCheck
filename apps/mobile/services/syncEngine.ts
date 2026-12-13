@@ -5,7 +5,11 @@ import { DEFAULT_BANK_WALLET_ID, DEFAULT_CASH_WALLET_ID, DEFAULT_SETTINGS_ID, LO
 import { API_BASE_URL, activateServerTrial, refreshAccessToken, useAuthStore } from './auth';
 import { useEntitlementStore } from './entitlements';
 
-export const AUTO_SYNC_INTERVAL_MS = 2 * 60 * 60 * 1000; // 2 hours
+const DEFAULT_AUTO_SYNC_MS = 2 * 60 * 60 * 1000; // 2 hours (official default)
+const envSyncMs = Number(process.env.EXPO_PUBLIC_AUTO_SYNC_MS ?? '');
+export const AUTO_SYNC_INTERVAL_MS =
+  Number.isFinite(envSyncMs) && envSyncMs >= 30_000 ? envSyncMs : DEFAULT_AUTO_SYNC_MS;
+export const AUTO_SYNC_CHECK_MS = Math.min(15 * 60 * 1000, Math.max(30_000, Math.floor(AUTO_SYNC_INTERVAL_MS / 2)));
 
 const CURSOR_KEY = 'moneycheck_sync_cursor_v1';
 const LAST_SYNC_KEY = 'moneycheck_last_synced_at_v1';

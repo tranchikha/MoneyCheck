@@ -13,7 +13,7 @@ import { useEntitlementStore } from '../services/entitlements';
 import { hydrateAuth } from '../services/auth';
 import { hydrateSecurity } from '../services/security';
 import { subscribeToAndroidBankNotifications } from '../services/smartInput';
-import { syncIfDue } from '../services/syncEngine';
+import { AUTO_SYNC_CHECK_MS, syncIfDue } from '../services/syncEngine';
 import { hydrateI18n } from '../hooks/useI18n';
 import { AppLockOverlay } from '../components/AppLockOverlay';
 
@@ -86,7 +86,7 @@ function RootNavigator() {
         .catch(() => undefined);
     };
     runDueSync();
-    const interval = setInterval(runDueSync, 15 * 60 * 1000);
+    const interval = setInterval(runDueSync, AUTO_SYNC_CHECK_MS);
     const appStateSub = AppState.addEventListener('change', (nextState) => {
       if (nextState === 'active') runDueSync();
     });
