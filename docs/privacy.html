@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Privacy Policy — MoneyCheck</title>
+  <style>
+    :root { --brand: #0F766E; --bg: #F8FAFC; --ink: #0F172A; --muted: #475569; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.65; }
+    main { max-width: 780px; margin: 24px auto; padding: 0 16px 48px; }
+    .card { background: #fff; border: 1px solid #E2E8F0; border-radius: 16px; padding: 24px; }
+    a { color: var(--brand); }
+    h1 { margin: 0 0 4px; font-size: 1.75rem; color: var(--ink); }
+    .meta { font-size: 0.9rem; color: #64748B; margin-bottom: 20px; }
+    h2 { margin: 20px 0 6px; font-size: 1.1rem; color: var(--brand); }
+    p, li { color: var(--muted); margin: 0 0 8px; }
+    ul { padding-left: 20px; margin: 0 0 8px; }
+  </style>
+</head>
+<body>
+  <main>
+    <p><a href="./index.html">&larr; Back to MoneyCheck Support</a></p>
+    <article class="card">
+      <h1>MoneyCheck Privacy Policy</h1>
+      <p class="meta">Effective Date: April 2026 &bull; Applies to MoneyCheck iOS &amp; Android apps</p>
+
+      <h2>1. Offline-First Local Data</h2>
+      <p>MoneyCheck stores your wallets, categories, budgets, savings goals, debts, and transactions locally in an on-device SQLite database. You can use core features without creating an account or transmitting personal financial records to any server.</p>
+
+      <h2>2. Optional Cloud Sync &amp; Account Data (Pro)</h2>
+      <p>If you sign in and enable MoneyCheck Pro Cloud Sync, we store your email address (or Apple/Google sign-in identifier), subscription entitlement status, and encrypted-in-transit ledger deltas on Cloudflare Workers, D1, and R2 solely to sync your devices and back up receipts you attach.</p>
+
+      <h2>3. Optional Permissions</h2>
+      <ul>
+        <li><strong>Camera &amp; Photo Library:</strong> Used only when you choose to scan or attach a receipt. Sensitive account numbers are scrubbed before optional Pro AI OCR processing.</li>
+        <li><strong>Android Notification Access (Optional):</strong> Only active if you explicitly enable Bank Auto-Capture. Bank alert text is parsed on-device into reviewable draft transactions and is never sold or shared with advertisers.</li>
+        <li><strong>App PIN &amp; Biometrics:</strong> Stored securely via platform Keychain/Keystore (Expo SecureStore) and never leaves your device.</li>
+      </ul>
+
+      <h2>4. Subscriptions &amp; Payments</h2>
+      <p>MoneyCheck Pro subscriptions and trials are processed by Apple App Store or Google Play (via RevenueCat). We never receive or store your full payment card number. Cancelling Pro never locks or deletes your local data.</p>
+
+      <h2>5. Data Export &amp; Account Deletion</h2>
+      <p>You can export all local transactions to JSON/CSV for free at any time. To permanently delete your cloud account and synced data, use <strong>More &rarr; Cloud Sync &amp; Backup &rarr; Delete Account</strong> in the app, or email <a href="mailto:support@moneycheck.app">support@moneycheck.app</a>.</p>
+
+      <h2>6. No Ads, No Data Brokers &amp; Children's Privacy</h2>
+      <p>MoneyCheck does not sell personal data or include third-party advertising trackers. The app is not directed to children under 13.</p>
+
+      <h2>7. Contact &amp; Updates</h2>
+      <p>Questions about this Privacy Policy or Vietnamese translation requests can be sent to <a href="mailto:support@moneycheck.app">support@moneycheck.app</a>. Material updates will be posted at this URL.</p>
+    </article>
+  </main>
+</body>
+</html>
