@@ -74,6 +74,8 @@ export type EntitlementStatus = 'active' | 'trialing' | 'expired' | 'grace_perio
 export const PRO_TRIAL_DAYS = 3;
 export const PRO_TRIAL_DURATION_MS = PRO_TRIAL_DAYS * 24 * 60 * 60 * 1000;
 export const PRO_MONTHLY_PRICE_USD = 2.99;
+export const FREE_MAX_BUDGETS = 3;
+export const FREE_MAX_GOALS = 2;
 
 export interface EntitlementState {
   tier: EntitlementTier;
@@ -143,4 +145,20 @@ export function isFeatureEntitled(
   }
 
   return false;
+}
+
+export function canCreateBudget(
+  activeCount: number,
+  state: EntitlementState,
+  nowMs: number = Date.now(),
+): boolean {
+  return activeCount < FREE_MAX_BUDGETS || isFeatureEntitled('unlimited_budgets', state, nowMs);
+}
+
+export function canCreateGoal(
+  activeCount: number,
+  state: EntitlementState,
+  nowMs: number = Date.now(),
+): boolean {
+  return activeCount < FREE_MAX_GOALS || isFeatureEntitled('unlimited_goals', state, nowMs);
 }

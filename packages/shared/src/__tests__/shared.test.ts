@@ -4,6 +4,8 @@ import {
   DEFAULT_CATEGORIES,
   DEFAULT_OFFLINE_GRACE_MS,
   FREE_ENTITLEMENT_STATE,
+  FREE_MAX_BUDGETS,
+  FREE_MAX_GOALS,
   PRO_FEATURES,
   BudgetSchema,
   CivilDateSchema,
@@ -16,6 +18,8 @@ import {
   UserSettingsSchema,
   WalletSchema,
   addMonthsClamped,
+  canCreateBudget,
+  canCreateGoal,
   clampDayOfMonth,
   daysBetweenCivilDates,
   formatMoney,
@@ -213,6 +217,27 @@ describe('entitlements & offline grace window', () => {
       lastVerifiedAt: now,
     };
     expect(isFeatureEntitled('cloud_sync', expiredPro, now)).toBe(false);
+  });
+
+  it('enforces Free-tier budget and goal caps while unlocking unlimited for Pro', () => {
+    expect(FREE_MAX_BUDGETS).toBe(3);
+    expect(FREE_MAX_GOALS).toBe(2);
+
+    expect(canCreateBudget(0, FREE_ENTITLEMENT_STATE, now)).toBe(true);
+    expect(canCreateBudget(2, FREE_ENTITLEMENT_STATE, now)).toBe(true);
+    expect(canCreateBudget(3, FREE_ENTITLEMENT_STATE, now)).toBe(false);
+    expect(canCreateGoal(1, FREE_ENTITLEMENT_STATE, now)).toBe(true);
+    expect(canCreateGoal(2, FREE_ENTITLEMENT_STATE, now)).toBe(false);
+
+    const activePro: EntitlementState = {
+      tier: 'pro',
+      planType: 'monthly',
+      status: 'active',
+      expiresAt: now + 60_000,
+      lastVerifiedAt: now,
+    };
+    expect(canCreateBudget(10, activePro, now)).toBe(true);
+    expect(canCreateGoal(10, activePro, now)).toBe(true);
   });
 });
 
