@@ -1,13 +1,34 @@
 import * as SecureStore from 'expo-secure-store';
 import type { SQLiteBindValue } from 'expo-sqlite';
 import { MAX_SYNC_BATCH_SIZE, SYNC_PUSH_ORDER, stripLocalOnlyFields, type SyncMutation, type SyncPullResponse, type SyncTableName } from '@moneycheck/shared';
-import { LOCAL_USER_ID, initDatabase, sqlite } from '../db';
+import { DEFAULT_BANK_WALLET_ID, DEFAULT_CASH_WALLET_ID, DEFAULT_SETTINGS_ID, LOCAL_USER_ID, initDatabase, sqlite } from '../db';
 import { API_BASE_URL, activateServerTrial, refreshAccessToken, useAuthStore } from './auth';
 
 const CURSOR_KEY = 'moneycheck_sync_cursor_v1';
 const LAST_SYNC_KEY = 'moneycheck_last_synced_at_v1';
 const VALID_TABLES = new Set<string>(SYNC_PUSH_ORDER);
 const SAFE_COL = /^[a-z0-9_]+$/;
+const SHARED_DEFAULT_IDS = new Set<string>([DEFAULT_SETTINGS_ID, DEFAULT_CASH_WALLET_ID, DEFAULT_BANK_WALLET_ID]);
+const FK_ID_COLS = ['id', 'wallet_id', 'to_wallet_id', 'linked_wallet_id'] as const;
+
+const toRemoteId = (val: unknown, userId: string): unknown =>
+  typeof val === 'string' && SHARED_DEFAULT_IDS.has(val) ? `${userId}::${val}` : val;
+
+const toLocalId = (val: unknown, userId: string): unknown => {
+  const prefix = `${userId}::`;
+  if (typeof val === 'string' && val.startsWith(prefix)) {
+    const base = val.slice(prefix.length);
+    if (SHARED_DEFAULT_IDS.has(base)) return base;
+  }
+  return val;
+};
+
+export async function resetSyncCursor(): Promise<void> {
+  await Promise.all([
+    SecureStore.deleteItemAsync(CURSOR_KEY).catch(() => undefined),
+    SecureStore.deleteItemAsync(LAST_SYNC_KEY).catch(() => undefined),
+  ]);
+}
 
 export async function getLastSyncedAt(): Promise<number | null> {
   try { const v = await SecureStore.getItemAsync(LAST_SYNC_KEY); return v ? Number(v) : null; } catch { return null; }
@@ -15,10 +36,16 @@ export async function getLastSyncedAt(): Promise<number | null> {
 
 export async function getPendingSyncCount(): Promise<number> {
   await initDatabase();
+  const userId = useAuthStore.getState().userId;
   let total = 0;
   for (const table of SYNC_PUSH_ORDER) {
     const extra = table === 'categories' ? ' AND is_default = 0' : '';
-    const row = await sqlite.getFirstAsync<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table} WHERE sync_status = 'pending'${extra}`);
+    const row = userId
+      ? await sqlite.getFirstAsync<{ n: number }>(
+          `SELECT COUNT(*) AS n FROM ${table} WHERE sync_status = 'pending' AND user_id IN (?, ?, 'local_user')${extra}`,
+          [userId, LOCAL_USER_ID],
+        )
+      : await sqlite.getFirstAsync<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table} WHERE sync_status = 'pending'${extra}`);
     total += Number(row?.n ?? 0);
   }
   return total;
@@ -48,8 +75,8 @@ async function authFetch(path: string, init: RequestInit): Promise<Response> {
 }
 
 async function upsertPulledRow(table: SyncTableName, raw: Record<string, unknown>, userId: string): Promise<void> {
-  const localId = table === 'user_settings' && raw.id === `settings_${userId}` ? 'settings_local' : raw.id;
-  const row: Record<string, unknown> = { ...raw, id: localId, sync_status: 'synced' };
+  const row: Record<string, unknown> = { ...raw, sync_status: 'synced' };
+  for (const col of FK_ID_COLS) if (col in row) row[col] = toLocalId(row[col], userId);
   const cols = Object.keys(row).filter((k) => SAFE_COL.test(k));
   if (!cols.includes('id')) return;
   const vals = cols.map((k) => { const v = row[k]; return typeof v === 'boolean' ? (v ? 1 : 0) : ((v ?? null) as SQLiteBindValue); });
@@ -65,11 +92,15 @@ export async function runDeltaSync(): Promise<{ pushed: number; pulled: number; 
   const pending: Array<SyncMutation & { localId: string }> = [];
   for (const table of SYNC_PUSH_ORDER) {
     const extra = table === 'categories' ? ' AND is_default = 0' : '';
-    const rows = await sqlite.getAllAsync<Record<string, unknown>>(`SELECT * FROM ${table} WHERE sync_status = 'pending'${extra}`);
+    const rows = await sqlite.getAllAsync<Record<string, unknown>>(
+      `SELECT * FROM ${table} WHERE sync_status = 'pending' AND user_id = ?${extra}`,
+      [userId],
+    );
     for (const r of rows) {
       const localId = String(r.id);
-      const remoteId = table === 'user_settings' && localId === 'settings_local' ? `settings_${userId}` : localId;
-      const clean = { ...stripLocalOnlyFields(r), id: remoteId, user_id: userId };
+      const clean: Record<string, unknown> = { ...stripLocalOnlyFields(r), user_id: userId };
+      for (const col of FK_ID_COLS) if (col in clean) clean[col] = toRemoteId(clean[col], userId);
+      const remoteId = String(clean.id);
       pending.push({ table, id: remoteId, localId, updatedAt: Number(r.updated_at ?? Date.now()), row: clean });
     }
   }

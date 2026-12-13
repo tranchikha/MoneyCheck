@@ -81,6 +81,10 @@ export async function refreshAccessToken(): Promise<string | null> {
 export async function signOut(): Promise<void> {
   const { refreshToken, clearSession } = useAuthStore.getState();
   if (refreshToken) await postJson('/auth/logout', { refreshToken }).catch(() => undefined);
+  await Promise.all([
+    SecureStore.deleteItemAsync('moneycheck_sync_cursor_v1').catch(() => undefined),
+    SecureStore.deleteItemAsync('moneycheck_last_synced_at_v1').catch(() => undefined),
+  ]);
   await clearSession();
 }
 
