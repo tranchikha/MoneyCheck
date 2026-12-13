@@ -1,8 +1,11 @@
 import * as SecureStore from 'expo-secure-store';
 import type { SQLiteBindValue } from 'expo-sqlite';
-import { MAX_SYNC_BATCH_SIZE, SYNC_PUSH_ORDER, stripLocalOnlyFields, type SyncMutation, type SyncPullResponse, type SyncTableName } from '@moneycheck/shared';
+import { MAX_SYNC_BATCH_SIZE, SYNC_PUSH_ORDER, isFeatureEntitled, stripLocalOnlyFields, type SyncMutation, type SyncPullResponse, type SyncTableName } from '@moneycheck/shared';
 import { DEFAULT_BANK_WALLET_ID, DEFAULT_CASH_WALLET_ID, DEFAULT_SETTINGS_ID, LOCAL_USER_ID, initDatabase, sqlite } from '../db';
 import { API_BASE_URL, activateServerTrial, refreshAccessToken, useAuthStore } from './auth';
+import { useEntitlementStore } from './entitlements';
+
+export const AUTO_SYNC_INTERVAL_MS = 2 * 60 * 60 * 1000; // 2 hours
 
 const CURSOR_KEY = 'moneycheck_sync_cursor_v1';
 const LAST_SYNC_KEY = 'moneycheck_last_synced_at_v1';
@@ -128,4 +131,30 @@ export async function runDeltaSync(): Promise<{ pushed: number; pulled: number; 
   const syncedAt = Date.now();
   await SecureStore.setItemAsync(LAST_SYNC_KEY, String(syncedAt)).catch(() => undefined);
   return { pushed, pulled, syncedAt };
+}
+
+let autoSyncRunning = false;
+
+/**
+ * Checks whether at least `intervalMs` (default: 2 hours) has elapsed since the last sync,
+ * and if the user is signed in with Pro cloud_sync entitlement, runs delta sync automatically.
+ */
+export async function syncIfDue(
+  intervalMs: number = AUTO_SYNC_INTERVAL_MS,
+): Promise<{ synced: boolean; pushed: number; pulled: number }> {
+  if (autoSyncRunning) return { synced: false, pushed: 0, pulled: 0 };
+  const { isGuest, accessToken } = useAuthStore.getState();
+  const entitled = isFeatureEntitled('cloud_sync', useEntitlementStore.getState().state);
+  if (isGuest || !accessToken || !entitled) return { synced: false, pushed: 0, pulled: 0 };
+  const lastSyncedAt = await getLastSyncedAt();
+  if (lastSyncedAt !== null && Date.now() - lastSyncedAt < intervalMs) {
+    return { synced: false, pushed: 0, pulled: 0 };
+  }
+  autoSyncRunning = true;
+  try {
+    const res = await runDeltaSync();
+    return { synced: true, pushed: res.pushed, pulled: res.pulled };
+  } finally {
+    autoSyncRunning = false;
+  }
 }

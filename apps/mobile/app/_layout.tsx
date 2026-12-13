@@ -7,13 +7,13 @@ import * as Linking from 'expo-linking';
 import { StatusBar } from 'expo-status-bar';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { isFeatureEntitled, parseQuickAddDeepLink } from '@moneycheck/shared';
+import { parseQuickAddDeepLink } from '@moneycheck/shared';
 import { createDraftTransaction, hasCompletedOnboarding, initDatabase } from '../db';
 import { useEntitlementStore } from '../services/entitlements';
-import { hydrateAuth, useAuthStore } from '../services/auth';
+import { hydrateAuth } from '../services/auth';
 import { hydrateSecurity } from '../services/security';
 import { subscribeToAndroidBankNotifications } from '../services/smartInput';
-import { runDeltaSync } from '../services/syncEngine';
+import { syncIfDue } from '../services/syncEngine';
 import { hydrateI18n } from '../hooks/useI18n';
 import { AppLockOverlay } from '../components/AppLockOverlay';
 
@@ -80,19 +80,17 @@ function RootNavigator() {
     const unsubBank = subscribeToAndroidBankNotifications(() => {
       void queryClient.invalidateQueries({ queryKey: ['drafts'] });
     });
-    let syncing = false;
+    const runDueSync = () => {
+      void syncIfDue()
+        .then((res) => { if (res.synced && res.pulled > 0) void queryClient.invalidateQueries(); })
+        .catch(() => undefined);
+    };
+    runDueSync();
+    const interval = setInterval(runDueSync, 15 * 60 * 1000);
     const appStateSub = AppState.addEventListener('change', (nextState) => {
-      if (nextState !== 'active' || syncing) return;
-      const { isGuest, accessToken } = useAuthStore.getState();
-      const entitled = isFeatureEntitled('cloud_sync', useEntitlementStore.getState().state);
-      if (isGuest || !accessToken || !entitled) return;
-      syncing = true;
-      void runDeltaSync()
-        .then((res) => { if (res.pulled > 0) void queryClient.invalidateQueries(); })
-        .catch(() => undefined)
-        .finally(() => { syncing = false; });
+      if (nextState === 'active') runDueSync();
     });
-    return () => { unsubBank(); appStateSub.remove(); };
+    return () => { unsubBank(); clearInterval(interval); appStateSub.remove(); };
   }, [dbReady]);
 
   const onboardingQuery = useQuery({

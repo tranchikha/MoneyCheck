@@ -84,7 +84,7 @@ export default function SyncSettingsScreen() {
           </View>
           <Text className={`mt-1 text-xs ${canCloudSync ? 'text-slate-500' : 'text-slate-400'}`}>
             {canCloudSync
-              ? `${t('sync.lastSynced')}: ${meta.ts ? new Date(meta.ts).toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US') : '—'} • ${meta.pending} pending • ${meta.n} receipts`
+              ? `${t('sync.lastSynced')}: ${meta.ts ? new Date(meta.ts).toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US') : '—'} • ${meta.pending} pending • ${meta.n} receipts • Auto-sync every 2h`
               : PRO_FEATURES.cloud_sync.description}
           </Text>
           <Pressable
