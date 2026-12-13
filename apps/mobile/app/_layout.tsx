@@ -9,11 +9,12 @@ import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-quer
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { parseQuickAddDeepLink } from '@moneycheck/shared';
 import { createDraftTransaction, hasCompletedOnboarding, initDatabase } from '../db';
+import { registerLocalMutationListener } from '../db/syncHook';
 import { useEntitlementStore } from '../services/entitlements';
 import { hydrateAuth } from '../services/auth';
 import { hydrateSecurity } from '../services/security';
 import { subscribeToAndroidBankNotifications } from '../services/smartInput';
-import { AUTO_SYNC_CHECK_MS, syncIfDue } from '../services/syncEngine';
+import { AUTO_SYNC_CHECK_MS, scheduleDebouncedSync, syncIfDue } from '../services/syncEngine';
 import { hydrateI18n } from '../hooks/useI18n';
 import { AppLockOverlay } from '../components/AppLockOverlay';
 
@@ -85,12 +86,15 @@ function RootNavigator() {
         .then((res) => { if (res.synced && res.pulled > 0) void queryClient.invalidateQueries(); })
         .catch(() => undefined);
     };
+    const unsubMutation = registerLocalMutationListener(() => {
+      scheduleDebouncedSync((res) => { if (res.pulled > 0) void queryClient.invalidateQueries(); });
+    });
     runDueSync();
     const interval = setInterval(runDueSync, AUTO_SYNC_CHECK_MS);
     const appStateSub = AppState.addEventListener('change', (nextState) => {
       if (nextState === 'active') runDueSync();
     });
-    return () => { unsubBank(); clearInterval(interval); appStateSub.remove(); };
+    return () => { unsubBank(); unsubMutation(); clearInterval(interval); appStateSub.remove(); };
   }, [dbReady]);
 
   const onboardingQuery = useQuery({

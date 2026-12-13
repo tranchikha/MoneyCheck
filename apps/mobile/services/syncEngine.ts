@@ -6,7 +6,8 @@ import { DEFAULT_BANK_WALLET_ID, DEFAULT_CASH_WALLET_ID, DEFAULT_SETTINGS_ID, LO
 import { API_BASE_URL, activateServerTrial, refreshAccessToken, useAuthStore } from './auth';
 import { useEntitlementStore } from './entitlements';
 
-const DEFAULT_AUTO_SYNC_MS = 2 * 60 * 60 * 1000; // 2 hours (official default)
+const DEFAULT_AUTO_SYNC_MS = 30 * 60 * 1000; // 30 minutes (official default)
+export const DEBOUNCED_PUSH_DELAY_MS = 10_000; // 10s auto-push after new/edited transaction
 const envSyncMs = Number(process.env.EXPO_PUBLIC_AUTO_SYNC_MS ?? '');
 export const AUTO_SYNC_INTERVAL_MS =
   Number.isFinite(envSyncMs) && envSyncMs >= 30_000 ? envSyncMs : DEFAULT_AUTO_SYNC_MS;
@@ -172,4 +173,33 @@ export async function syncIfDue(
     autoSyncRunning = false;
     useSyncStore.setState({ isSyncing: false });
   }
+}
+
+let debouncedPushTimer: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * Schedules a debounced cloud push 10 seconds after a local transaction write
+ * so new transactions back up promptly without spamming requests on rapid entries.
+ */
+export function scheduleDebouncedSync(
+  onSynced?: (res: { pushed: number; pulled: number }) => void,
+  delayMs: number = DEBOUNCED_PUSH_DELAY_MS,
+): void {
+  const { isGuest, accessToken } = useAuthStore.getState();
+  const entitled = isFeatureEntitled('cloud_sync', useEntitlementStore.getState().state);
+  if (isGuest || !accessToken || !entitled) return;
+  if (debouncedPushTimer) clearTimeout(debouncedPushTimer);
+  debouncedPushTimer = setTimeout(() => {
+    debouncedPushTimer = null;
+    if (autoSyncRunning) return;
+    autoSyncRunning = true;
+    useSyncStore.setState({ isSyncing: true });
+    void runDeltaSync()
+      .then((res) => onSynced?.(res))
+      .catch(() => undefined)
+      .finally(() => {
+        autoSyncRunning = false;
+        useSyncStore.setState({ isSyncing: false });
+      });
+  }, delayMs);
 }

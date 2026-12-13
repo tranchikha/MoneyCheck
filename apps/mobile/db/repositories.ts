@@ -12,6 +12,7 @@ import { and, asc, desc, eq, gte, isNull, lte, or, type SQL } from 'drizzle-orm'
 import { db, initDatabase } from './client';
 import * as schema from './schema';
 import { LOCAL_USER_ID } from './seed';
+import { notifyLocalMutation } from './syncHook';
 
 export interface WalletWithBalance {
   id: string;
@@ -324,6 +325,7 @@ export async function createTransaction(input: {
     status: 'confirmed',
   });
 
+  notifyLocalMutation();
   return id;
 }
 
@@ -366,6 +368,7 @@ export async function updateTransaction(
   if (input.note !== undefined) patch.note = input.note;
 
   await db.update(schema.transactions).set(patch).where(eq(schema.transactions.id, id));
+  notifyLocalMutation();
 }
 
 export async function getTransactionById(id: string): Promise<TransactionItem | null> {
@@ -426,6 +429,7 @@ export async function softDeleteTransaction(id: string): Promise<void> {
       syncStatus: 'pending',
     })
     .where(eq(schema.transactions.id, id));
+  notifyLocalMutation();
 }
 
 export async function restoreTransaction(id: string): Promise<void> {
@@ -438,6 +442,7 @@ export async function restoreTransaction(id: string): Promise<void> {
       syncStatus: 'pending',
     })
     .where(eq(schema.transactions.id, id));
+  notifyLocalMutation();
 }
 
 export async function listTransactions(filter?: TransactionFilter): Promise<TransactionItem[]> {

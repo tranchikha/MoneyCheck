@@ -3,6 +3,7 @@ import { and, desc, eq, isNull } from 'drizzle-orm';
 import { DEFAULT_BANK_WALLET_ID, db, initDatabase } from './client';
 import * as schema from './schema';
 import { LOCAL_USER_ID } from './seed';
+import { notifyLocalMutation } from './syncHook';
 
 export interface DraftTransactionItem {
   id: string; type: TransactionType; amountMinor: number; currency: CurrencyCode;
@@ -60,6 +61,7 @@ export async function approveDraftTransaction(id: string): Promise<void> {
   await db.update(schema.transactions)
     .set({ status: 'confirmed', updatedAt: Date.now(), syncStatus: 'pending' })
     .where(and(eq(schema.transactions.id, id), isNull(schema.transactions.deletedAt)));
+  notifyLocalMutation();
 }
 
 export async function dismissDraftTransaction(id: string): Promise<void> {
