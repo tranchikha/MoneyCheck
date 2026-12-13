@@ -1,5 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import type { SQLiteBindValue } from 'expo-sqlite';
+import { create } from 'zustand';
 import { MAX_SYNC_BATCH_SIZE, SYNC_PUSH_ORDER, isFeatureEntitled, stripLocalOnlyFields, type SyncMutation, type SyncPullResponse, type SyncTableName } from '@moneycheck/shared';
 import { DEFAULT_BANK_WALLET_ID, DEFAULT_CASH_WALLET_ID, DEFAULT_SETTINGS_ID, LOCAL_USER_ID, initDatabase, sqlite } from '../db';
 import { API_BASE_URL, activateServerTrial, refreshAccessToken, useAuthStore } from './auth';
@@ -9,7 +10,13 @@ const DEFAULT_AUTO_SYNC_MS = 2 * 60 * 60 * 1000; // 2 hours (official default)
 const envSyncMs = Number(process.env.EXPO_PUBLIC_AUTO_SYNC_MS ?? '');
 export const AUTO_SYNC_INTERVAL_MS =
   Number.isFinite(envSyncMs) && envSyncMs >= 30_000 ? envSyncMs : DEFAULT_AUTO_SYNC_MS;
-export const AUTO_SYNC_CHECK_MS = Math.min(15 * 60 * 1000, Math.max(30_000, Math.floor(AUTO_SYNC_INTERVAL_MS / 2)));
+export const AUTO_SYNC_CHECK_MS = Math.min(15 * 60 * 1000, Math.max(15_000, Math.floor(AUTO_SYNC_INTERVAL_MS / 4)));
+
+export const useSyncStore = create<{ lastSyncedAt: number | null; pendingCount: number; isSyncing: boolean }>(() => ({
+  lastSyncedAt: null,
+  pendingCount: 0,
+  isSyncing: false,
+}));
 
 const CURSOR_KEY = 'moneycheck_sync_cursor_v1';
 const LAST_SYNC_KEY = 'moneycheck_last_synced_at_v1';
@@ -134,6 +141,8 @@ export async function runDeltaSync(): Promise<{ pushed: number; pulled: number; 
   }
   const syncedAt = Date.now();
   await SecureStore.setItemAsync(LAST_SYNC_KEY, String(syncedAt)).catch(() => undefined);
+  const pendingCount = await getPendingSyncCount().catch(() => 0);
+  useSyncStore.setState({ lastSyncedAt: syncedAt, pendingCount, isSyncing: false });
   return { pushed, pulled, syncedAt };
 }
 
@@ -151,14 +160,16 @@ export async function syncIfDue(
   const entitled = isFeatureEntitled('cloud_sync', useEntitlementStore.getState().state);
   if (isGuest || !accessToken || !entitled) return { synced: false, pushed: 0, pulled: 0 };
   const lastSyncedAt = await getLastSyncedAt();
-  if (lastSyncedAt !== null && Date.now() - lastSyncedAt < intervalMs) {
+  if (lastSyncedAt !== null && Date.now() - lastSyncedAt + 2_000 < intervalMs) {
     return { synced: false, pushed: 0, pulled: 0 };
   }
   autoSyncRunning = true;
+  useSyncStore.setState({ isSyncing: true });
   try {
     const res = await runDeltaSync();
     return { synced: true, pushed: res.pushed, pulled: res.pulled };
   } finally {
     autoSyncRunning = false;
+    useSyncStore.setState({ isSyncing: false });
   }
 }

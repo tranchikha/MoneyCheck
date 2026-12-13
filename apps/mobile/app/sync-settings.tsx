@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { PRO_FEATURES } from '@moneycheck/shared';
@@ -11,7 +11,7 @@ import { LocalBackupCard } from '../components/sync/LocalBackupCard';
 import { deleteCloudAccount, signInWithEmail, signInWithOidc, signOut, useAuthStore, type OidcProvider } from '../services/auth';
 import { exportBackupJson, exportTransactionsCsv, listLocalBackups, restoreLocalBackupFile, shareBackupContent, type LocalBackupFile } from '../services/backup';
 import { flushReceiptQueue, getPendingReceiptCount } from '../services/mediaQueue';
-import { AUTO_SYNC_INTERVAL_MS, getLastSyncedAt, getPendingSyncCount, runDeltaSync, upgradeGuestToUser } from '../services/syncEngine';
+import { AUTO_SYNC_INTERVAL_MS, getLastSyncedAt, getPendingSyncCount, runDeltaSync, upgradeGuestToUser, useSyncStore } from '../services/syncEngine';
 import { useEntitlement } from '../hooks/useEntitlement';
 import { useI18n } from '../hooks/useI18n';
 
@@ -23,14 +23,18 @@ export default function SyncSettingsScreen() {
   const { isEntitled: canCloudSync, openPaywall } = useEntitlement('cloud_sync');
   const { isGuest } = useAuthStore();
   const [busy, setBusy] = useState<string | null>(null);
+  const { lastSyncedAt: storeTs, pendingCount: storePending, isSyncing: autoSyncing } = useSyncStore();
   const [meta, setMeta] = useState<{ ts: number | null; n: number; pending: number }>({ ts: null, n: 0, pending: 0 });
   const [backups, setBackups] = useState<LocalBackupFile[]>([]);
-  const refreshMeta = async () => {
+  const refreshMeta = useCallback(async () => {
     const [ts, n, pending, files] = await Promise.all([getLastSyncedAt(), getPendingReceiptCount(), getPendingSyncCount(), listLocalBackups()]);
     setMeta({ ts, n, pending });
+    useSyncStore.setState({ lastSyncedAt: ts, pendingCount: pending });
     setBackups(files);
-  };
-  useEffect(() => { void refreshMeta(); }, []);
+  }, []);
+  useFocusEffect(useCallback(() => { void refreshMeta(); }, [refreshMeta]));
+  const displayTs = storeTs ?? meta.ts;
+  const displayPending = storeTs !== null ? storePending : meta.pending;
 
   const invalidateAll = () => Promise.all(SYNC_KEYS.map((k) => qc.invalidateQueries({ queryKey: [k] })));
   const run = (key: string, fn: () => Promise<void>) => { setBusy(key); void fn().catch((e: unknown) => Alert.alert('Error', e instanceof Error ? e.message : 'Action failed')).finally(() => setBusy(null)); };
@@ -84,21 +88,21 @@ export default function SyncSettingsScreen() {
           </View>
           <Text className={`mt-1 text-xs ${canCloudSync ? 'text-slate-500' : 'text-slate-400'}`}>
             {canCloudSync
-              ? `${t('sync.lastSynced')}: ${meta.ts ? new Date(meta.ts).toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US') : '—'} • ${meta.pending} pending • ${meta.n} receipts • Auto-sync every ${AUTO_SYNC_INTERVAL_MS >= 3_600_000 ? `${Math.round(AUTO_SYNC_INTERVAL_MS / 3_600_000)}h` : `${Math.round(AUTO_SYNC_INTERVAL_MS / 60_000)}m`}`
+              ? `${t('sync.lastSynced')}: ${displayTs ? new Date(displayTs).toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US') : '—'} • ${displayPending} pending • ${meta.n} receipts • Auto-sync every ${AUTO_SYNC_INTERVAL_MS >= 3_600_000 ? `${Math.round(AUTO_SYNC_INTERVAL_MS / 3_600_000)}h` : `${Math.round(AUTO_SYNC_INTERVAL_MS / 60_000)}m`}`
               : PRO_FEATURES.cloud_sync.description}
           </Text>
           <Pressable
-            disabled={!!busy}
+            disabled={!!busy || autoSyncing}
             onPress={() => (canCloudSync ? onSync() : openPaywall('cloud_sync'))}
             className={`mt-3 flex-row items-center justify-center gap-2 rounded-xl py-2.5 ${canCloudSync ? 'bg-brand-700' : 'bg-slate-300'}`}
           >
-            {busy === 'sync' ? (
+            {busy === 'sync' || autoSyncing ? (
               <ActivityIndicator size="small" color="#FFF" />
             ) : (
               <Ionicons name={canCloudSync ? 'sync-outline' : 'lock-closed'} size={16} color={canCloudSync ? '#FFF' : '#64748B'} />
             )}
             <Text className={`text-sm font-semibold ${canCloudSync ? 'text-white' : 'text-slate-600'}`}>
-              {canCloudSync ? (busy === 'sync' ? t('sync.syncing') : t('sync.now')) : t('ocr.unlockPro')}
+              {canCloudSync ? (busy === 'sync' || autoSyncing ? t('sync.syncing') : t('sync.now')) : t('ocr.unlockPro')}
             </Text>
           </Pressable>
         </View>
