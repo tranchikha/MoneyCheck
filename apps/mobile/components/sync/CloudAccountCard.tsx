@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from 'reac
 import { Ionicons } from '@expo/vector-icons';
 import { useI18n } from '../../hooks/useI18n';
 import { type OidcProvider, useAuthStore } from '../../services/auth';
+import { ForgotPasswordModal } from './ForgotPasswordModal';
 
 interface CloudAccountCardProps {
   busy: string | null;
@@ -17,6 +18,7 @@ export function CloudAccountCard({ busy, onEmailAuth, onOidc, onSignOut }: Cloud
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [emailInput, setEmailInput] = useState('');
   const [password, setPassword] = useState('');
+  const [forgotOpen, setForgotOpen] = useState(false);
 
   const submitEmail = () => {
     if (!emailInput.includes('@') || password.length < 6) {
@@ -46,6 +48,11 @@ export function CloudAccountCard({ busy, onEmailAuth, onOidc, onSignOut }: Cloud
           </View>
           <TextInput value={emailInput} onChangeText={setEmailInput} keyboardType="email-address" autoCapitalize="none" placeholder="Email (e.g. you@gmail.com)" placeholderTextColor="#94A3B8" className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900" />
           <TextInput value={password} onChangeText={setPassword} secureTextEntry placeholder="Password (min 6 chars)" placeholderTextColor="#94A3B8" className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900" />
+          {mode === 'login' ? (
+            <Pressable onPress={() => setForgotOpen(true)} className="self-end">
+              <Text className="text-xs font-semibold text-brand-700">Forgot password?</Text>
+            </Pressable>
+          ) : null}
           <Pressable disabled={!!busy} onPress={submitEmail} className="flex-row items-center justify-center gap-2 rounded-xl bg-brand-700 py-2.5">
             {busy === 'email' ? <ActivityIndicator size="small" color="#FFF" /> : <Ionicons name="mail-outline" size={16} color="#FFF" />}
             <Text className="text-xs font-semibold text-white">{mode === 'login' ? 'Sign In with Email' : 'Create Cloud Account'}</Text>
@@ -60,6 +67,12 @@ export function CloudAccountCard({ busy, onEmailAuth, onOidc, onSignOut }: Cloud
           <Text className="text-xs font-semibold text-slate-700">{t('sync.signOut')}</Text>
         </Pressable>
       )}
+      <ForgotPasswordModal
+        visible={forgotOpen}
+        initialEmail={emailInput}
+        onClose={() => setForgotOpen(false)}
+        onResetComplete={(e) => { setEmailInput(e); setPassword(''); setMode('login'); }}
+      />
     </View>
   );
 }

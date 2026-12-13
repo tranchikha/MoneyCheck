@@ -68,6 +68,20 @@ export async function activateServerTrial(): Promise<boolean> {
   return res.ok;
 }
 
+export async function requestPasswordReset(
+  email: string,
+): Promise<{ ok: boolean; delivery: 'email' | 'preview'; previewCode?: string }> {
+  return postJson('/auth/forgot-password', { email: email.trim() });
+}
+
+export async function confirmPasswordReset(
+  email: string,
+  code: string,
+  newPassword: string,
+): Promise<{ ok: boolean }> {
+  return postJson('/auth/reset-password', { email: email.trim(), code: code.trim(), newPassword });
+}
+
 export async function refreshAccessToken(): Promise<string | null> {
   const { refreshToken, userId, email, provider, setSession, clearSession } = useAuthStore.getState();
   if (!refreshToken) return null;
