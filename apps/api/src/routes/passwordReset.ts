@@ -37,6 +37,7 @@ export function registerPasswordResetRoutes(app: Hono<AppBindings>): void {
   app.post('/forgot-password', async (c) => {
     const parsed = ForgotBody.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: 'INVALID_BODY' }, 400);
+    if (!c.env.RESEND_API_KEY) return c.json({ error: 'EMAIL_NOT_CONFIGURED' }, 503);
     const email = parsed.data.email.toLowerCase();
     const user = await c.env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(email).first<{ id: string }>();
     if (!user) return c.json({ ok: true, delivery: 'email' });
@@ -46,8 +47,8 @@ export function registerPasswordResetRoutes(app: Hono<AppBindings>): void {
       'INSERT INTO password_resets (id, user_id, email, code_hash, expires_at, attempts, used_at, created_at) VALUES (?, ?, ?, ?, ?, ?, NULL, ?)',
     ).bind(crypto.randomUUID(), user.id, email, await sha256Hex(code), now + RESET_TTL_MS, 0, now).run();
     const emailed = await sendResetEmail(c.env, email, code).catch(() => false);
-    if (emailed || c.env.RESEND_API_KEY) return c.json({ ok: true, delivery: 'email' });
-    return c.json({ ok: true, delivery: 'preview', previewCode: code });
+    if (!emailed) return c.json({ error: 'EMAIL_SEND_FAILED' }, 502);
+    return c.json({ ok: true, delivery: 'email' });
   });
 
   app.post('/reset-password', async (c) => {
