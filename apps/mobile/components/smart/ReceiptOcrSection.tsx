@@ -98,12 +98,18 @@ export function ReceiptOcrSection({ onDraftCreated }: { onDraftCreated: () => vo
       await enqueueReceiptUpload({ id: `rcpt_${draftId}`, transactionId: draftId, localUri: receiptPhoto.uri, mimeType: receiptPhoto.mimeType }).catch(() => undefined);
     }
     await qc.invalidateQueries({ queryKey: ['drafts'] });
+    setResult(null);
+    setReceiptPhoto(null);
+    setRawText('');
     onDraftCreated();
   };
 
   const openQuickAdd = () => {
     if (!result || result.draft.amountMinor <= 0) return;
     const { draft } = result;
+    setResult(null);
+    setReceiptPhoto(null);
+    setRawText('');
     router.push({
       pathname: '/add-transaction',
       params: {
