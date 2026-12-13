@@ -99,3 +99,26 @@ export async function parseReceiptLocallyOrPro(
   } catch { /* offline fallback to on-device parser */ }
   return { draft: localDraft, source: 'local' };
 }
+
+export async function scanReceiptPhoto(
+  imageBase64: string,
+  currency: CurrencyCode = 'VND',
+): Promise<{ draft: ParsedReceiptDraft; rawText: string; source: 'pro_ai' }> {
+  const token = useAuthStore.getState().accessToken ?? (await refreshAccessToken());
+  const endpoint = token ? `${API_BASE_URL}/ocr/parse` : `${API_BASE_URL}/scan/receipt`;
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const tryPost = async (url: string, hdrs: Record<string, string>) =>
+    fetch(url, { method: 'POST', headers: hdrs, body: JSON.stringify({ imageBase64, currency }) });
+
+  let res = await tryPost(endpoint, headers);
+  if (token && (res.status === 401 || res.status === 403)) {
+    res = await tryPost(`${API_BASE_URL}/scan/receipt`, { 'Content-Type': 'application/json' });
+  }
+  if (!res.ok) {
+    throw new Error(`Receipt scan failed (${res.status})`);
+  }
+  const data = (await res.json()) as ParsedReceiptDraft & { rawText?: string };
+  return { draft: data, rawText: data.rawText ?? '', source: 'pro_ai' };
+}

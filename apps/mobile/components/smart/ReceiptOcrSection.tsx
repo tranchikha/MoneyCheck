@@ -8,7 +8,7 @@ import { formatMoney, PRO_FEATURES, type ParsedReceiptDraft } from '@moneycheck/
 import { createDraftTransaction } from '../../db';
 import { useEntitlement } from '../../hooks/useEntitlement';
 import { enqueueReceiptUpload, type ReceiptMimeType } from '../../services/mediaQueue';
-import { parseReceiptLocallyOrPro } from '../../services/smartInput';
+import { parseReceiptLocallyOrPro, scanReceiptPhoto } from '../../services/smartInput';
 import { ProGate } from '../ProGate';
 
 const SAMPLE_RECEIPT = 'HIGHLANDS COFFEE\n13/12/2026 08:30\nPhin Sua Da x1 39,000\nBanh Mi x1 25,000\nTONG CONG: 64,000 VND';
@@ -19,8 +19,24 @@ export function ReceiptOcrSection({ onDraftCreated }: { onDraftCreated: () => vo
   const { isEntitled: canBackupReceipt } = useEntitlement('r2_receipts');
   const [rawText, setRawText] = useState('');
   const [busy, setBusy] = useState(false);
-  const [receiptPhoto, setReceiptPhoto] = useState<{ uri: string; mimeType: ReceiptMimeType } | null>(null);
+  const [receiptPhoto, setReceiptPhoto] = useState<{ uri: string; base64?: string; mimeType: ReceiptMimeType } | null>(null);
   const [result, setResult] = useState<{ draft: ParsedReceiptDraft; source: 'local' | 'pro_ai' } | null>(null);
+
+  const scanAttachedPhoto = async (b64: string) => {
+    setBusy(true);
+    try {
+      const scanned = await scanReceiptPhoto(b64, 'VND');
+      if (scanned.rawText) setRawText(scanned.rawText);
+      setResult({ draft: scanned.draft, source: scanned.source });
+      if (scanned.draft.amountMinor <= 0) {
+        Alert.alert('Could Not Read Total', 'Try retaking the photo closer to the total line or edit the text below.');
+      }
+    } catch (e) {
+      Alert.alert('Scan Error', e instanceof Error ? e.message : 'Unable to scan receipt photo.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const pickReceipt = async (source: 'camera' | 'gallery') => {
     try {
@@ -28,20 +44,27 @@ export function ReceiptOcrSection({ onDraftCreated }: { onDraftCreated: () => vo
         ? await ImagePicker.requestCameraPermissionsAsync()
         : await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!perm.granted) { Alert.alert('Permission Required', `Allow ${source} access to attach receipt photos.`); return; }
+      const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.35, base64: true };
       const picked = source === 'camera'
-        ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.7 })
-        : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
+        ? await ImagePicker.launchCameraAsync(opts)
+        : await ImagePicker.launchImageLibraryAsync(opts);
       if (picked.canceled || !picked.assets?.[0]?.uri) return;
       const asset = picked.assets[0];
       const mimeType: ReceiptMimeType = asset.mimeType === 'image/webp' ? 'image/webp' : 'image/jpeg';
-      setReceiptPhoto({ uri: asset.uri, mimeType });
+      const dataUrl = asset.base64 ? `data:${mimeType};base64,${asset.base64}` : undefined;
+      setReceiptPhoto({ uri: asset.uri, base64: dataUrl, mimeType });
+      if (dataUrl) await scanAttachedPhoto(dataUrl);
     } catch (e) {
       Alert.alert('Image Error', e instanceof Error ? e.message : 'Unable to capture receipt photo.');
     }
   };
 
   const runParse = async (useProAi: boolean) => {
-    if (!rawText.trim()) { Alert.alert('Receipt Text Required', 'Paste OCR text or load the sample receipt.'); return; }
+    if (!rawText.trim() && receiptPhoto?.base64) {
+      await scanAttachedPhoto(receiptPhoto.base64);
+      return;
+    }
+    if (!rawText.trim()) { Alert.alert('Receipt Text Required', 'Capture a receipt photo, paste OCR text, or load the sample receipt.'); return; }
     setBusy(true);
     try { setResult(await parseReceiptLocallyOrPro(rawText, useProAi)); }
     catch (e) { Alert.alert('Parse Error', e instanceof Error ? e.message : 'Unable to parse receipt.'); }
@@ -91,7 +114,7 @@ export function ReceiptOcrSection({ onDraftCreated }: { onDraftCreated: () => vo
         ) : null}
         <TextInput value={rawText} onChangeText={setRawText} multiline numberOfLines={5} textAlignVertical="top" placeholder="Paste receipt OCR text here..." placeholderTextColor="#94A3B8" className="mt-3 min-h-[100px] rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-900" />
         <Pressable disabled={busy} onPress={() => void runParse(false)} className="mt-3 flex-row items-center justify-center gap-1.5 rounded-xl bg-brand-700 py-2.5">
-          <Ionicons name="scan-outline" size={16} color="#FFF" /><Text className="text-xs font-semibold text-white">Parse On-Device (Free)</Text>
+          <Ionicons name="scan-outline" size={16} color="#FFF" /><Text className="text-xs font-semibold text-white">{busy ? 'Scanning Receipt...' : 'Parse On-Device (Free)'}</Text>
         </Pressable>
       </View>
       <ProGate feature="ai_ocr" title={PRO_FEATURES.ai_ocr.label} description={PRO_FEATURES.ai_ocr.description}>
