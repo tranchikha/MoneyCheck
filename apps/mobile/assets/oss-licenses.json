@@ -2384,6 +2384,13 @@
     "homepage": "https://github.com/debug-js/debug#readme"
   },
   {
+    "name": "decode-uri-component",
+    "version": "0.2.2",
+    "license": "MIT",
+    "author": "Sam Verschueren",
+    "homepage": "https://github.com/SamVerschueren/decode-uri-component#readme"
+  },
+  {
     "name": "deep-extend",
     "version": "0.6.0",
     "license": "MIT",
@@ -2853,6 +2860,13 @@
     "license": "MIT",
     "author": "Jon Schlinkert",
     "homepage": "https://github.com/jonschlinkert/fill-range"
+  },
+  {
+    "name": "filter-obj",
+    "version": "1.1.0",
+    "license": "MIT",
+    "author": "Sindre Sorhus",
+    "homepage": "https://github.com/sindresorhus/filter-obj#readme"
   },
   {
     "name": "finalhandler",
@@ -4647,6 +4661,13 @@
     "homepage": "https://github.com/gtanner/qrcode-terminal"
   },
   {
+    "name": "query-string",
+    "version": "7.1.3",
+    "license": "MIT",
+    "author": "Sindre Sorhus",
+    "homepage": "https://github.com/sindresorhus/query-string#readme"
+  },
+  {
     "name": "queue",
     "version": "6.0.2",
     "license": "MIT",
@@ -5206,6 +5227,13 @@
     "homepage": "https://github.com/evanw/node-source-map-support#readme"
   },
   {
+    "name": "split-on-first",
+    "version": "1.1.0",
+    "license": "MIT",
+    "author": "Sindre Sorhus",
+    "homepage": "https://github.com/sindresorhus/split-on-first#readme"
+  },
+  {
     "name": "sprintf-js",
     "version": "1.0.3",
     "license": "BSD-3-Clause",
@@ -5264,6 +5292,13 @@
     "license": "Unlicense",
     "author": "Sam Day",
     "homepage": "https://github.com/samcday/node-stream-buffer#readme"
+  },
+  {
+    "name": "strict-uri-encode",
+    "version": "2.0.0",
+    "license": "MIT",
+    "author": "Kevin Mårtensson",
+    "homepage": "https://github.com/kevva/strict-uri-encode#readme"
   },
   {
     "name": "string-width",
