@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Alert, Image, Pressable, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -8,6 +8,7 @@ import { useEntitlement } from '../../hooks/useEntitlement';
 import { useI18n } from '../../hooks/useI18n';
 import { parseReceiptLocallyOrPro } from '../../services/smartInput';
 import { ProGate } from '../ProGate';
+import { CameraBatchBanner } from './CameraBatchBanner';
 import { persistScannedDraft, pickReceiptPhotos, scanPhotosBatch, type PickedReceiptPhoto } from './receiptBatch';
 import { ScannedReceiptsList, type ScannedReceiptItem } from './ScannedReceiptsList';
 
@@ -22,15 +23,33 @@ export function ReceiptOcrSection({ onDraftCreated }: { onDraftCreated: () => vo
   const [rawText, setRawText] = useState('');
   const [busy, setBusy] = useState(false);
   const [scanProgress, setScanProgress] = useState<{ current: number; total: number } | null>(null);
+  const [cameraCountdown, setCameraCountdown] = useState<number | null>(null);
+  const [batchSummaryReady, setBatchSummaryReady] = useState(false);
   const [receiptPhoto, setReceiptPhoto] = useState<PickedReceiptPhoto | null>(null);
   const [results, setResults] = useState<ScannedReceiptItem[]>([]);
 
-  const runBatchScan = async (photos: PickedReceiptPhoto[]) => {
+  useEffect(() => {
+    if (cameraCountdown === null || busy) return;
+    if (cameraCountdown <= 0) {
+      setCameraCountdown(null);
+      setBatchSummaryReady(true);
+      return;
+    }
+    const timer = setTimeout(() => setCameraCountdown((s) => (s !== null ? s - 1 : null)), 1000);
+    return () => clearTimeout(timer);
+  }, [cameraCountdown, busy]);
+
+  const runBatchScan = async (photos: PickedReceiptPhoto[], fromCamera = false) => {
     setBusy(true);
+    setCameraCountdown(null);
+    setBatchSummaryReady(false);
     try {
       const { added, failed, singleRawText } = await scanPhotosBatch(photos, (current, total) => setScanProgress({ current, total }));
       if (singleRawText) setRawText(singleRawText);
-      if (added.length > 0) setResults((prev) => [...added, ...prev]);
+      if (added.length > 0) {
+        setResults((prev) => [...added, ...prev]);
+        if (fromCamera) setCameraCountdown(10);
+      }
       if (failed > 0) {
         Alert.alert(
           added.length > 0 ? 'Batch Scan Partial' : 'Could Not Read Total',
@@ -44,12 +63,16 @@ export function ReceiptOcrSection({ onDraftCreated }: { onDraftCreated: () => vo
 
   const pickReceipt = async (source: 'camera' | 'gallery') => {
     if (!canUseOcr) { openPaywall('ai_ocr'); return; }
+    setCameraCountdown(null);
     try {
       const picked = await pickReceiptPhotos(source);
       if (picked === 'denied') { Alert.alert('Permission Required', `Allow ${source} access to attach receipt photos.`); return; }
-      if (picked === 'canceled' || !picked.length) return;
+      if (picked === 'canceled' || !picked.length) {
+        if (source === 'camera' && results.length > 0) setBatchSummaryReady(true);
+        return;
+      }
       setReceiptPhoto(picked.length === 1 ? picked[0]! : null);
-      await runBatchScan(picked);
+      await runBatchScan(picked, source === 'camera');
     } catch (e) {
       Alert.alert('Image Error', e instanceof Error ? e.message : 'Unable to capture receipt photo.');
     }
@@ -145,10 +168,22 @@ export function ReceiptOcrSection({ onDraftCreated }: { onDraftCreated: () => vo
         </Pressable>
       </View>
       <ProGate feature="ai_ocr" title={PRO_FEATURES.ai_ocr.label} description={t('ocr.proLockedHint')}><View /></ProGate>
+      {canUseOcr && cameraCountdown !== null && results.length > 0 ? (
+        <CameraBatchBanner
+          secondsLeft={cameraCountdown}
+          count={results.length}
+          totalMinor={results.reduce((s, x) => s + x.draft.amountMinor, 0)}
+          currency={results[0]?.draft.currency ?? 'VND'}
+          busy={busy}
+          onScanNext={() => void pickReceipt('camera')}
+          onFinish={() => { setCameraCountdown(null); setBatchSummaryReady(true); }}
+        />
+      ) : null}
       {canUseOcr ? (
         <ScannedReceiptsList
           items={results}
           busy={busy}
+          batchSummaryReady={batchSummaryReady && cameraCountdown === null}
           onSaveDraft={(item) => void saveDraft(item)}
           onSaveAllDrafts={() => void saveAllDrafts()}
           onOpenQuickAdd={openQuickAdd}
