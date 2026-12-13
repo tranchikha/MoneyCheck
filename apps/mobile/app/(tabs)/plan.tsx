@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
-import { canCreateBudget, type CurrencyCode } from '@moneycheck/shared';
+import { canCreateBudget, FREE_MAX_BUDGETS, type CurrencyCode } from '@moneycheck/shared';
 import { createBudget, deleteBudget, getDashboardSummary, listBudgetsWithProgress, listCategories } from '../../db';
 import { useEntitlement } from '../../hooks/useEntitlement';
 import { useI18n } from '../../hooks/useI18n';
@@ -17,7 +17,7 @@ import { CreateBudgetModal } from '../../components/budgets/CreateBudgetModal';
 export default function PlanScreen() {
   const router = useRouter();
   const qc = useQueryClient();
-  const { state: entitlement, openPaywall } = useEntitlement('unlimited_budgets');
+  const { isEntitled: hasUnlimitedBudgets, state: entitlement, openPaywall } = useEntitlement('unlimited_budgets');
   const { t } = useI18n();
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -26,6 +26,7 @@ export default function PlanScreen() {
   const dashQ = useQuery({ queryKey: ['dashboard'], queryFn: getDashboardSummary });
 
   const budgets = budgetsQ.data ?? [];
+  const budgetLimitReached = !canCreateBudget(budgets.length, entitlement);
   const currency: CurrencyCode = dashQ.data?.reportingCurrency ?? 'VND';
   const alerts = useMemo(() => getTriggeredBudgetAlerts(budgets), [budgets]);
   const totalBudgetsMinor = useMemo(() => budgets.reduce((s, b) => s + b.amountLimitMinor, 0), [budgets]);
@@ -57,9 +58,12 @@ export default function PlanScreen() {
             <Ionicons name="bar-chart-outline" size={15} color="#0F766E" />
             <Text className="text-xs font-semibold text-slate-800">{t('plan.analytics')}</Text>
           </Pressable>
-          <Pressable onPress={handleNewBudget} className="flex-row items-center gap-1 rounded-xl bg-brand-700 px-2.5 py-2">
-            <Ionicons name="add" size={16} color="#FFFFFF" />
-            <Text className="text-xs font-semibold text-white">{t('budgets.create')}</Text>
+          <Pressable
+            onPress={handleNewBudget}
+            className={`flex-row items-center gap-1 rounded-xl px-2.5 py-2 ${budgetLimitReached ? 'bg-slate-200' : 'bg-brand-700'}`}
+          >
+            <Ionicons name={budgetLimitReached ? 'lock-closed' : 'add'} size={15} color={budgetLimitReached ? '#64748B' : '#FFFFFF'} />
+            <Text className={`text-xs font-semibold ${budgetLimitReached ? 'text-slate-500' : 'text-white'}`}>{t('budgets.create')}</Text>
           </Pressable>
         </View>
       </View>
@@ -70,7 +74,15 @@ export default function PlanScreen() {
       >
         <BudgetAlertBanner alerts={alerts} currency={currency} />
         <PaydayPlannerCard activeBudgetsTotalMinor={totalBudgetsMinor} currency={currency} />
-        <Text className="mb-2.5 text-sm font-bold text-slate-900">{t('plan.activeBudgets')}</Text>
+        <View className="mb-2.5 flex-row items-center justify-between">
+          <Text className="text-sm font-bold text-slate-900">{t('plan.activeBudgets')}</Text>
+          {!hasUnlimitedBudgets ? (
+            <Pressable onPress={() => openPaywall('unlimited_budgets')} className="flex-row items-center gap-1 rounded-full bg-slate-200 px-2 py-0.5">
+              <Ionicons name="lock-closed" size={10} color="#64748B" />
+              <Text className="text-[11px] font-semibold text-slate-600">{budgets.length}/{FREE_MAX_BUDGETS} Free • PRO</Text>
+            </Pressable>
+          ) : null}
+        </View>
         {budgets.length === 0 ? (
           <View className="items-center rounded-2xl border border-slate-200 bg-white p-6">
             <Ionicons name="pie-chart-outline" size={28} color="#0F766E" />
