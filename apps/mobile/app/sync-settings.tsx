@@ -6,10 +6,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { PRO_FEATURES } from '@moneycheck/shared';
 import { ProGate } from '../components/ProGate';
-import { deleteCloudAccount, signInWithOidc, signOut, useAuthStore, type OidcProvider } from '../services/auth';
-import { exportBackupJson, exportTransactionsCsv } from '../services/backup';
+import { CloudAccountCard } from '../components/sync/CloudAccountCard';
+import { LocalBackupCard } from '../components/sync/LocalBackupCard';
+import { deleteCloudAccount, signInWithEmail, signInWithOidc, signOut, useAuthStore, type OidcProvider } from '../services/auth';
+import { exportBackupJson, exportTransactionsCsv, listLocalBackups, restoreLocalBackupFile, shareBackupContent, type LocalBackupFile } from '../services/backup';
 import { flushReceiptQueue, getPendingReceiptCount } from '../services/mediaQueue';
-import { getLastSyncedAt, runDeltaSync, upgradeGuestToUser } from '../services/syncEngine';
+import { getLastSyncedAt, getPendingSyncCount, runDeltaSync, upgradeGuestToUser } from '../services/syncEngine';
 import { useEntitlement } from '../hooks/useEntitlement';
 import { useI18n } from '../hooks/useI18n';
 
@@ -19,26 +21,43 @@ export default function SyncSettingsScreen() {
   const qc = useQueryClient();
   const { t, locale } = useI18n();
   const { isEntitled: canCloudSync, openPaywall } = useEntitlement('cloud_sync');
-  const { isGuest, userId, provider } = useAuthStore();
+  const { isGuest } = useAuthStore();
   const [busy, setBusy] = useState<string | null>(null);
-  const [meta, setMeta] = useState<{ ts: number | null; n: number }>({ ts: null, n: 0 });
-  const refreshMeta = async () => { const [ts, n] = await Promise.all([getLastSyncedAt(), getPendingReceiptCount()]); setMeta({ ts, n }); };
+  const [meta, setMeta] = useState<{ ts: number | null; n: number; pending: number }>({ ts: null, n: 0, pending: 0 });
+  const [backups, setBackups] = useState<LocalBackupFile[]>([]);
+  const refreshMeta = async () => {
+    const [ts, n, pending, files] = await Promise.all([getLastSyncedAt(), getPendingReceiptCount(), getPendingSyncCount(), listLocalBackups()]);
+    setMeta({ ts, n, pending });
+    setBackups(files);
+  };
   useEffect(() => { void refreshMeta(); }, []);
 
+  const invalidateAll = () => Promise.all(SYNC_KEYS.map((k) => qc.invalidateQueries({ queryKey: [k] })));
   const run = (key: string, fn: () => Promise<void>) => { setBusy(key); void fn().catch((e: unknown) => Alert.alert('Error', e instanceof Error ? e.message : 'Action failed')).finally(() => setBusy(null)); };
+  const onEmailAuth = (mode: 'login' | 'register', email: string, password: string) => run('email', async () => {
+    const s = await signInWithEmail(mode, email, password);
+    if (s.userId) await upgradeGuestToUser(s.userId);
+    await refreshMeta();
+    Alert.alert(mode === 'register' ? 'Account Created' : 'Signed In', `Connected as ${s.email ?? s.userId}. Tap Sync Now to back up to Cloudflare.`);
+  });
   const onOidc = (p: OidcProvider) => run(p, async () => {
     const tok = process.env.EXPO_PUBLIC_DEV_OIDC_TOKEN;
-    if (!tok) { Alert.alert(`Sign in with ${p === 'apple' ? 'Apple' : 'Google'}`, 'Configure native OIDC credentials in EAS build to sign in.'); return; }
+    if (!tok) { Alert.alert(`Sign in with ${p === 'apple' ? 'Apple' : 'Google'}`, 'Use Email Sign In above, or configure native OIDC credentials in EAS build.'); return; }
     const s = await signInWithOidc(p, tok);
     if (s.userId) await upgradeGuestToUser(s.userId);
+    await refreshMeta();
     Alert.alert('Signed In', `Connected via ${p} and upgraded local guest records.`);
   });
   const onSync = () => run('sync', async () => {
     const [res, media] = [await runDeltaSync(), await flushReceiptQueue()];
-    await Promise.all(SYNC_KEYS.map((k) => qc.invalidateQueries({ queryKey: [k] })));
+    await invalidateAll();
     await refreshMeta();
     Alert.alert('Sync Complete', `Pushed ${res.pushed}, pulled ${res.pulled}. Receipts uploaded: ${media.uploaded} (${media.remaining} queued).`);
   });
+  const onRestoreBackup = (file: LocalBackupFile) => Alert.alert('Restore Backup', `Restore records from ${file.name}? Existing records with the same ID will be preserved.`, [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Restore', onPress: () => run('restore', async () => { const r = await restoreLocalBackupFile(file.fileUri); await invalidateAll(); await refreshMeta(); Alert.alert('Backup Restored', `Imported ${r.imported} records (${r.skipped} already existed).`); }) },
+  ]);
   const onDeleteCloud = () => Alert.alert('Delete Account & Cloud Data', 'Permanently delete your cloud account and synced copies? Local device data stays intact.', [
     { text: 'Cancel', style: 'cancel' },
     { text: 'Delete Cloud Data', style: 'destructive', onPress: () => run('del', async () => { await deleteCloudAccount(); Alert.alert('Deleted', 'Cloud account and data removed.'); }) },
@@ -51,12 +70,7 @@ export default function SyncSettingsScreen() {
         <View><Text className="text-lg font-bold text-slate-900">{t('more.cloudSyncBackup')}</Text><Text className="text-xs text-slate-500">{t('sync.subtitle')}</Text></View>
       </View>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 36 }}>
-        <View className="rounded-2xl border border-slate-200 bg-white p-4">
-          <Text className="text-xs font-bold uppercase tracking-wider text-slate-500">{t('sync.account')}</Text>
-          <Text className="mt-1 text-base font-bold text-slate-900">{isGuest ? t('sync.guestMode') : `${provider ?? 'OIDC'}`}</Text>
-          <Text className="mt-0.5 text-xs text-slate-500">{isGuest ? 'Sign in to link your local ledger for multi-device backup.' : `User ID: ${userId}`}</Text>
-          {isGuest ? (<View className="mt-3 flex-row gap-2"><Pressable disabled={!!busy} onPress={() => onOidc('google')} className="flex-1 flex-row items-center justify-center gap-1.5 rounded-xl bg-slate-900 py-2.5"><Ionicons name="logo-google" size={16} color="#FFF" /><Text className="text-xs font-semibold text-white">Google</Text></Pressable><Pressable disabled={!!busy} onPress={() => onOidc('apple')} className="flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white py-2.5"><Ionicons name="logo-apple" size={16} color="#0F172A" /><Text className="text-xs font-semibold text-slate-900">Apple</Text></Pressable></View>) : (<Pressable disabled={!!busy} onPress={() => run('out', signOut)} className="mt-3 items-center rounded-xl border border-slate-300 py-2.5"><Text className="text-xs font-semibold text-slate-700">{t('sync.signOut')}</Text></Pressable>)}
-        </View>
+        <CloudAccountCard busy={busy} onEmailAuth={onEmailAuth} onOidc={onOidc} onSignOut={() => run('out', signOut)} />
         <View className={`rounded-2xl border p-4 ${canCloudSync ? 'border-brand-200 bg-white' : 'border-slate-200 bg-slate-100 opacity-60'}`}>
           <View className="flex-row items-center justify-between">
             <Text className={`text-sm font-bold ${canCloudSync ? 'text-slate-900' : 'text-slate-500'}`}>{t('sync.title')}</Text>
@@ -70,7 +84,7 @@ export default function SyncSettingsScreen() {
           </View>
           <Text className={`mt-1 text-xs ${canCloudSync ? 'text-slate-500' : 'text-slate-400'}`}>
             {canCloudSync
-              ? `${t('sync.lastSynced')}: ${meta.ts ? new Date(meta.ts).toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US') : '—'} • ${meta.n} queued receipts`
+              ? `${t('sync.lastSynced')}: ${meta.ts ? new Date(meta.ts).toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US') : '—'} • ${meta.pending} pending • ${meta.n} receipts`
               : PRO_FEATURES.cloud_sync.description}
           </Text>
           <Pressable
@@ -91,10 +105,14 @@ export default function SyncSettingsScreen() {
         <ProGate feature="cloud_sync" title={PRO_FEATURES.cloud_sync.label} description={PRO_FEATURES.cloud_sync.description}>
           <View />
         </ProGate>
-        <View className="rounded-2xl border border-slate-200 bg-white p-4">
-          <Text className="text-sm font-bold text-slate-900">{t('sync.localBackup')}</Text><Text className="mt-0.5 text-xs text-slate-500">{t('sync.localBackupDesc')}</Text>
-          <View className="mt-3 flex-row gap-2"><Pressable disabled={!!busy} onPress={() => run('json', async () => { const r = await exportBackupJson(); Alert.alert('JSON Exported', `Saved ${r.rowCount} records to:\n${r.fileUri}`); })} className="flex-1 items-center rounded-xl bg-slate-100 py-2.5"><Text className="text-xs font-semibold text-slate-800">Export JSON</Text></Pressable><Pressable disabled={!!busy} onPress={() => run('csv', async () => { const r = await exportTransactionsCsv(); Alert.alert('CSV Exported', `Saved ${r.rowCount} transactions to:\n${r.fileUri}`); })} className="flex-1 items-center rounded-xl bg-slate-100 py-2.5"><Text className="text-xs font-semibold text-slate-800">Export CSV</Text></Pressable></View>
-        </View>
+        <LocalBackupCard
+          busy={busy}
+          backups={backups}
+          onExportJson={() => run('json', async () => { const r = await exportBackupJson(); await refreshMeta(); await shareBackupContent(r.fileUri, 'MoneyCheck Backup JSON').catch(() => undefined); Alert.alert('JSON Exported', `Saved ${r.rowCount} records locally.`); })}
+          onExportCsv={() => run('csv', async () => { const r = await exportTransactionsCsv(); await shareBackupContent(r.fileUri, 'MoneyCheck Transactions CSV').catch(() => undefined); Alert.alert('CSV Exported', `Saved ${r.rowCount} transactions locally.`); })}
+          onRestoreFile={onRestoreBackup}
+          onShareFile={(f) => run('share', () => shareBackupContent(f.fileUri, f.name))}
+        />
         <View className="rounded-2xl border border-rose-200 bg-rose-50 p-4">
           <Text className="text-sm font-bold text-rose-800">{t('sync.dangerZone')}</Text><Text className="mt-0.5 text-xs text-rose-700">Permanently purge your cloud account and synced cloud copies.</Text>
           <Pressable disabled={!!busy || isGuest} onPress={onDeleteCloud} className={`mt-3 items-center rounded-xl py-2.5 ${isGuest ? 'bg-rose-200' : 'bg-rose-600'}`}><Text className="text-xs font-semibold text-white">{t('security.deleteAccount')}</Text></Pressable>
