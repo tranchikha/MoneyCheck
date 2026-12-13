@@ -1,3 +1,4 @@
+import { DeviceEventEmitter } from 'react-native';
 import {
   DEFAULT_BANK_PARSER_RULES, parseBankNotification, parseReceiptOcrText,
   type BankNotificationInput, type BankParserRule, type CurrencyCode,
@@ -41,6 +42,36 @@ export async function ingestBankNotificationLocally(
     note: `[${parsed.bankName}] ${parsed.note}`,
   });
   return { draftId, parsed };
+}
+
+export const ANDROID_BANK_NOTIFICATION_EVENT = 'com.moneycheck.app.BANK_NOTIFICATION';
+
+export interface AndroidBankNotificationPayload {
+  packageName?: string;
+  title?: string;
+  text?: string;
+  body?: string;
+  postedAt?: number;
+}
+
+export function subscribeToAndroidBankNotifications(
+  onDraftCreated?: (result: { draftId: string; parsed: ParsedBankDraft }) => void,
+  walletId?: string,
+): () => void {
+  const sub = DeviceEventEmitter.addListener(
+    ANDROID_BANK_NOTIFICATION_EVENT,
+    (payload?: AndroidBankNotificationPayload) => {
+      const body = payload?.text ?? payload?.body ?? '';
+      if (!payload?.packageName || !body.trim()) return;
+      void ingestBankNotificationLocally(
+        { packageName: payload.packageName, title: payload.title, body },
+        walletId,
+      ).then((res) => {
+        if (res) onDraftCreated?.(res);
+      }).catch(() => undefined);
+    },
+  );
+  return () => sub.remove();
 }
 
 export async function parseReceiptLocallyOrPro(

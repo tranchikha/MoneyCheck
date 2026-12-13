@@ -150,8 +150,11 @@ export const useEntitlementStore = create<EntitlementStore>((set, get) => ({
         }
       : createDefaultFreeEntitlement();
 
+    if (!enabled) {
+      await SecureStore.deleteItemAsync(TRIAL_META_KEY).catch(() => undefined);
+    }
     await persistEntitlement(next);
-    set({ state: next });
+    set(enabled ? { state: next } : { state: next, trialUsed: false, trialPromptDismissedAt: null });
   },
 
   clearEntitlementCache: async () => {
