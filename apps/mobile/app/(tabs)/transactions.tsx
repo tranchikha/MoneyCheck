@@ -30,6 +30,7 @@ import {
 } from '../../db';
 import { UndoToast } from '../../components/UndoToast';
 import { resolveIoniconName } from '../../components/iconMap';
+import { useI18n } from '../../hooks/useI18n';
 
 type TypeFilter = 'all' | 'expense' | 'income' | 'transfer';
 
@@ -43,15 +44,18 @@ function formatDateHeaderLabel(
   date: CivilDate,
   today: CivilDate,
   yesterday: CivilDate,
+  todayLabel: string,
+  yesterdayLabel: string,
 ): string {
-  if (date === today) return `Today • ${date}`;
-  if (date === yesterday) return `Yesterday • ${date}`;
+  if (date === today) return `${todayLabel} • ${date}`;
+  if (date === yesterday) return `${yesterdayLabel} • ${date}`;
   return date;
 }
 
 export default function TransactionsScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { t, locale } = useI18n();
 
   const [search, setSearch] = useState<string>('');
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
@@ -168,13 +172,13 @@ export default function TransactionsScreen() {
       {/* Header + Search + Filter Bar */}
       <View className="border-b border-slate-200 bg-white px-4 pb-3 pt-3.5">
         <View className="flex-row items-center justify-between">
-          <Text className="text-xl font-bold text-slate-900">Transactions</Text>
+          <Text className="text-xl font-bold text-slate-900">{t('tabs.transactions')}</Text>
           <Pressable
             onPress={() => router.push('/add-transaction')}
             className="flex-row items-center gap-1 rounded-full bg-brand-700 px-3 py-1.5 active:bg-brand-800"
           >
             <Ionicons name="add" size={16} color="#FFFFFF" />
-            <Text className="text-xs font-semibold text-white">Add</Text>
+            <Text className="text-xs font-semibold text-white">{t('tabs.add')}</Text>
           </Pressable>
         </View>
 
@@ -184,7 +188,7 @@ export default function TransactionsScreen() {
           <TextInput
             value={search}
             onChangeText={setSearch}
-            placeholder="Search by note or amount..."
+            placeholder={t('transactions.searchPlaceholder')}
             placeholderTextColor="#94A3B8"
             className="ml-2 flex-1 text-sm text-slate-900"
             returnKeyType="search"
@@ -205,10 +209,10 @@ export default function TransactionsScreen() {
           <View className="flex-row gap-2">
             {(
               [
-                { key: 'all', label: 'All' },
-                { key: 'expense', label: 'Expense' },
-                { key: 'income', label: 'Income' },
-                { key: 'transfer', label: 'Transfer' },
+                { key: 'all', label: t('transactions.all') },
+                { key: 'expense', label: t('transactions.expense') },
+                { key: 'income', label: t('transactions.income') },
+                { key: 'transfer', label: t('transactions.transfer') },
               ] as const
             ).map((chip) => {
               const active = typeFilter === chip.key;
@@ -254,7 +258,7 @@ export default function TransactionsScreen() {
                     walletFilter === 'all' ? 'text-brand-800' : 'text-slate-600'
                   }`}
                 >
-                  All Wallets
+                  {t('transactions.allWallets')}
                 </Text>
               </Pressable>
 
@@ -289,7 +293,7 @@ export default function TransactionsScreen() {
       {transactionsQuery.isLoading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color="#0F766E" />
-          <Text className="mt-2 text-xs text-slate-500">Loading ledger...</Text>
+          <Text className="mt-2 text-xs text-slate-500">{t('common.loading')}</Text>
         </View>
       ) : sections.length === 0 ? (
         <View className="flex-1 items-center justify-center px-8">
@@ -339,11 +343,17 @@ export default function TransactionsScreen() {
             return (
               <View className="mb-2 mt-3 flex-row items-center justify-between px-1">
                 <Text className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  {formatDateHeaderLabel(section.date, todayDate, yesterdayDate)}
+                  {formatDateHeaderLabel(
+                    section.date,
+                    todayDate,
+                    yesterdayDate,
+                    t('transactions.today'),
+                    t('transactions.yesterday'),
+                  )}
                 </Text>
                 <Text className={`text-xs font-bold ${netColor}`}>
                   {netSign}
-                  {formatMoney(section.dailyNetMinor, primaryCurrency)}
+                  {formatMoney(section.dailyNetMinor, primaryCurrency, locale)}
                 </Text>
               </View>
             );
@@ -420,7 +430,7 @@ export default function TransactionsScreen() {
 
                 <Text className={`text-sm font-bold ${amountColor}`}>
                   {sign}
-                  {formatMoney(Math.abs(item.amountMinor), txCurrency)}
+                  {formatMoney(Math.abs(item.amountMinor), txCurrency, locale)}
                 </Text>
 
                 <Pressable
@@ -441,8 +451,8 @@ export default function TransactionsScreen() {
       {/* 5-Second Floating Undo Toast */}
       <UndoToast
         visible={toastVisible}
-        message="Transaction deleted"
-        actionLabel="UNDO"
+        message={t('transactions.deleted')}
+        actionLabel={t('transactions.undo')}
         durationMs={5000}
         onUndo={() => void handleUndo()}
         onDismiss={handleDismissToast}
