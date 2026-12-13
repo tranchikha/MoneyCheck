@@ -69,6 +69,13 @@
 - [x] Add PIN/Biometric App Lock + app-switcher privacy shield (`AppLockOverlay`), PII-scrubbed telemetry (`scrubFinancialPii`), and `vi`/`en` i18n
 - [x] Complete App Store & Google Play compliance (`docs/PRIVACY_POLICY.md`, `docs/STORE_COMPLIANCE_CHECKLIST.md`) & EAS Build profiles (`apps/mobile/eas.json`)
 
+### Post-Launch / External Setup Backlog (Do Later)
+- [ ] Rename Cloudflare `workers.dev` subdomain (replace `khab1304690.workers.dev`) or attach custom domain (e.g. `api.moneycheck.vn`) before public store launch
+- [ ] Create Google Play Console & App Store Connect subscriptions (`$2.99/mo` with 3-day free trial) + connect RevenueCat webhook
+- [ ] Configure Google OAuth Client ID & Apple Sign-In Bundle/Services ID in Cloudflare Worker secrets
+- [ ] Enable Cloudflare R2 (`moneycheck-receipts`) after adding payment method in Cloudflare Dashboard (optional)
+- [ ] Build & share standalone Android preview `.apk` (`eas build --profile preview`) for friend testing, then `production` binaries for stores
+
 ---
 
 ## Session Log
@@ -84,3 +91,4 @@
 - **2026-12-13:** Added store-compliant **3-Day Free Trial Popup (`ProTrialModal`)** & `$2.99/mo` post-trial monthly offer (`trialing` entitlement state in `@moneycheck/shared` + RevenueCat `TRIAL` webhook mapping + `startFreeTrial()`/`dismissTrialPrompt()` with 7-day cooldown). Verified **82/82** Vitest tests and **0 TS errors**.
 - **2026-12-13:** Completed remaining code & store-readiness tasks via 2 parallel High-effort agents: Free-tier caps (`FREE_MAX_BUDGETS=3`, `FREE_MAX_GOALS=2`), real `expo-local-authentication` biometric unlock, `expo-image-picker` camera/gallery receipt capture, Android `BANK_NOTIFICATION` JS event bridge, Cloudflare Workers AI Vision OCR hook, full live Vietnamese/English UI localization (`vi`/`en`), `__DEV__` **Reset & Preview 3-Day Trial** button, original 1024×1024 App Icon/Adaptive Icon/Splash PNGs (`scripts/generate-brand-assets.mjs`), and public HTML Privacy Policy (`docs/index.html`, `docs/privacy.html`). Verified **84/84** Vitest tests, **0 TS errors**, and **758** commercial license checks passed.
 - **2026-12-13:** Deployed **Cloudflare Production Backend & Privacy Site**: APAC D1 `moneycheck-db` (`e8998cd0-307d-40e9-b272-bb8cdb56ee50`) migrated (`3/3`), Workers AI enabled, secrets set (`JWT_SECRET`, `REVENUECAT_WEBHOOK_SECRET`), live Worker verified (`https://moneycheck-api.khab1304690.workers.dev/health` → `200`, `/config/bank-parsers.json` → `6 rules`), live Pages Privacy Policy verified (`https://moneycheck-web.pages.dev/privacy` → `200`), and `EXPO_PUBLIC_API_URL` wired into `apps/mobile/.env` and `eas.json`.
+- **2026-12-13:** Completed Final Polish via 2 parallel High-effort agents: localized all remaining 11 mobile screens in `vi`/`en` (+67 keys), built **Categories & Events (Trips)** screen & DB repo (`apps/mobile/app/categories.tsx`), wired `IS_TEST_MODE` (`EXPO_PUBLIC_TEST_MODE="true"` in `preview`, `"false"` in `production`), mounted root Android `BANK_NOTIFICATION` listener + foreground Pro auto-sync, added RevenueCat runtime adapter (`billingSdk.ts`), and wrote `docs/RELEASE_GUIDE.md`. Verified **84/84** Vitest tests, **0 TS errors**, and **758** commercial license checks passed.
